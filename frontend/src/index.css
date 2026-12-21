@@ -5,8 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --font-heading: "Inter Variable", "Microsoft YaHei", sans-serif;
-  --font-body: "Inter Variable", "Microsoft YaHei", sans-serif;
+  --font-heading: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Segoe UI Variable Display", "Inter Variable", "Microsoft YaHei UI", sans-serif;
+  --font-body: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Segoe UI Variable Text", "Inter Variable", "Microsoft YaHei UI", sans-serif;
+  --font-reading: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Segoe UI Variable Text", "Inter Variable", "Microsoft YaHei UI", sans-serif;
   --space-1: 8px;
   --space-2: 16px;
   --space-3: 24px;
@@ -35,9 +36,9 @@
   font-size: var(--text-body);
   line-height: var(--line-body);
   --background: #fcfdff;
-  --foreground: #20242a;
+  --foreground: #181c22;
   --card: #ffffff;
-  --card-foreground: #20242a;
+  --card-foreground: #181c22;
   --popover: #ffffff;
   --popover-foreground: #20242a;
   --primary: #bf4b0b;
@@ -59,12 +60,11 @@
   color-scheme: light;
   color: var(--foreground);
   background: var(--background);
-  font-synthesis: none;
   text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
 }
 
 .dark {
+  -webkit-font-smoothing: antialiased;
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.922 0 0);
@@ -74,9 +74,9 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
   --background: #101113;
-  --foreground: #eff0f2;
+  --foreground: #f2f4f7;
   --card: #17191c;
-  --card-foreground: #eff0f2;
+  --card-foreground: #f2f4f7;
   --popover: #1c1f23;
   --popover-foreground: #eff0f2;
   --primary: #eea06a;

@@ -13,6 +13,7 @@
   padding: 0 var(--space-3);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 16px;
   align-items: center;
   justify-content: space-between;
   position: sticky;
@@ -59,6 +60,15 @@
   display: flex;
   height: 40px;
   align-items: center;
+  justify-self: center;
+  min-width: 0;
+}
+.desktop-nav [data-slot="navigation-menu-list"] {
+  flex-wrap: nowrap;
+}
+.desktop-nav [data-slot="navigation-menu-trigger"],
+.desktop-nav [data-slot="navigation-menu-link"] {
+  white-space: nowrap;
 }
 .category-menu {
   width: 320px;
@@ -91,6 +101,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
+  flex-shrink: 0;
 }
 .header-actions [data-slot="button"] {
   border-radius: var(--control-radius);
@@ -807,9 +818,9 @@
   min-width: 0;
 }
 .article-lead {
-  font-size: 15px;
+  font-size: 16.5px;
   line-height: 1.9;
-  color: var(--muted-foreground);
+  color: color-mix(in srgb, var(--foreground) 78%, transparent);
   margin-top: 18px;
 }
 .author-line {
@@ -851,10 +862,10 @@
   margin-bottom: 22px;
 }
 .article-prose p {
-  font-size: 15px;
-  line-height: 2;
-  color: var(--muted-foreground);
-  margin-bottom: 17px;
+  font-size: 17.5px;
+  line-height: 1.95;
+  color: var(--foreground);
+  margin-bottom: 20px;
 }
 .code-block {
   margin-top: 24px;
@@ -874,7 +885,7 @@
   padding: 22px;
   margin: 0;
   overflow-x: auto;
-  font: 12px/1.9 var(--mono);
+  font: 14.5px/1.8 var(--mono);
   color: var(--foreground);
 }
 .table-of-contents {
@@ -1055,7 +1066,26 @@
     font-size: 36px;
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 1120px) {
+  .site-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 14px;
+    padding-inline: 16px;
+  }
+  .desktop-nav {
+    justify-self: end;
+    margin-left: 0;
+  }
+  .desktop-nav [data-slot="navigation-menu-trigger"],
+  .desktop-nav [data-slot="navigation-menu-link"] {
+    padding-inline: 10px;
+    font-size: 13.5px;
+  }
+  .action-divider {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
   .site-header {
     grid-template-columns: minmax(0, 1fr) auto;
   }

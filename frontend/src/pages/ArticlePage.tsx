@@ -13,7 +13,6 @@ import {
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/base/sidebar";
 import { ArticleDirectory } from "@/components/ArticleDirectory";
 import { ArticleOutline } from "@/components/ArticleOutline";
-import { Cover } from "@/components/ArticleCard";
 import { CodeBlock } from "@/components/CodeBlock";
 import { MarkdownArticle } from "@/components/MarkdownArticle";
 import { NotFound } from "@/pages/NotFound";
@@ -82,7 +81,6 @@ export function ArticlePage() {
               <span>Zora</span>
               {!article.markdown && <span className="sample-label">示例文章</span>}
             </div>
-            <Cover article={article} />
             {article.markdown ? <MarkdownArticle article={article} /> : <div className="article-prose">
               {article.sections.map((section, index) => (
                 <section key={section.heading} id={`section-${index}`}>
