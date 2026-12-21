@@ -1,0 +1,52 @@
+.season-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.season-pill {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  transition: border-color .2s, color .2s, transform .2s, box-shadow .2s;
+}
+.season-pill:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.12);
+}
+.season-pill.season-winter { color: #0284c7; border-color: color-mix(in srgb, #38bdf8 40%, var(--border)); }
+.season-pill.season-spring { color: #db2777; border-color: color-mix(in srgb, #f472b6 40%, var(--border)); }
+.season-pill.season-summer { color: #0d9488; border-color: color-mix(in srgb, #2dd4bf 40%, var(--border)); }
+.season-pill.season-autumn { color: #d97706; border-color: color-mix(in srgb, #f59e0b 40%, var(--border)); }
+.season-pill.season-off { color: var(--muted-foreground); }
+
+.dark .season-pill.season-winter { color: #7dd3fc; }
+.dark .season-pill.season-spring { color: #f9a8d4; }
+.dark .season-pill.season-summer { color: #86efac; }
+.dark .season-pill.season-autumn { color: #fbbf24; }
+
+@media (max-width: 680px) {
+  .season-pill {
+    right: 14px;
+    bottom: 14px;
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+}
