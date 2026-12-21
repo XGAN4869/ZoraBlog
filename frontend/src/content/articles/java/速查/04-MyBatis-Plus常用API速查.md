@@ -29,20 +29,26 @@ flowchart LR
 | `@TableField(fill = ...)` | 自动填充时间 | `FieldFill.INSERT` / `FieldFill.INSERT_UPDATE`，配 `MetaObjectHandler` |
 | `@TableField("col_name")` | 显式指定列名 | 如 Java `deleted` 映射表列 `is_deleted` |
 
-## BaseMapper 高频方法速查
+## BaseMapper 常用方法与返回值速查
 
-| 方法 | 返回值 | 适用场景与注意 |
-| :--- | :--- | :--- |
-| `selectById(id)` | `T` | 按主键点查，无结果返回 `null` |
-| `selectBatchIds(ids)` | `List<T>` | 按主键批量回表（如补作者），**入参空集合前先判空** |
-| `selectList(wrapper)` | `List<T>` | 条件查列表，无结果返回空 `List` |
-| `selectOne(wrapper)` | `T` | 查唯一一条，无结果返回 `null`，**命中多行默认抛异常** |
-| `selectCount(wrapper)` | `Long` | 查总数 / 判重，无记录返回 `0L` |
-| `exists(wrapper)` | `boolean` | 仅判断是否存在，比 `selectCount > 0` 更直白 |
-| `insert(entity)` | `int` | 插入单条并返回影响行数，自增主键自动回填 |
-| `updateById(entity)` | `int` | 按主键更新实体中的**非 `null` 字段**（无法把字段改回 `NULL`） |
-| `update(entity, wrapper)` | `int` | 按条件更新，见下方 `LambdaUpdateWrapper` 与 `null` 首参对照 |
-| `delete(wrapper)` | `int` | 按条件删除，返回实际删除行数（用 `deleted > 0` 防重复扣计数） |
+| 分类 | 方法 | 返回值 | 适用场景 / 空值与坑点 |
+| :--- | :--- | :--- | :--- |
+| 查单条 | `selectById(id)` | `T` | 按主键点查，无结果返回 `null` |
+| 查单条 | `selectOne(wrapper)` | `T` | 条件查唯一一条，无结果返回 `null`，**命中多行默认抛异常**（`selectOne(w, false)` 遇多行取首条） |
+| 查列表 | `selectBatchIds(ids)` | `List<T>` | 按主键批量回表，无结果返回空 `List`；**空集合入参前先判空** |
+| 查列表 | `selectList(wrapper)` | `List<T>` | 条件查列表，无结果返回空 `List`（不为 `null`） |
+| 查分页 | `selectPage(page, wrapper)` | `IPage<T>` | 分页查（含 `getRecords()` / `getTotal()`），需配置分页拦截器 |
+| 查统计 | `selectCount(wrapper)` | `Long` | 查总数 / 判重，无记录返回 `0L` |
+| 判存在 | `exists(wrapper)` | `boolean` | 仅判断是否存在，存在 `true` / 不存在 `false` |
+| 查投影 | `selectMaps(wrapper)` | `List<Map<String, Object>>` | 返回「列名 → 值」的列表（**不是按 ID 索引的 Map**） |
+| 查单列 | `selectObjs(wrapper)` | `List<Object>` | 只取每行第 1 列的值（配合 `.select(User::getId)` 取 ID 列表） |
+| 新增 | `insert(entity)` | `int` | 返回影响行数（通常 `1`），自增主键自动回填 `entity.getId()` |
+| 更新 | `updateById(entity)` | `int` | 返回影响行数；按主键更新实体中的**非 `null` 字段**（无法置空） |
+| 更新 | `update(entity, wrapper)` | `int` | 返回影响行数；按条件更新，见下方 `null` 首参对照 |
+| 更新 | `update(wrapper)` | `int` | 返回影响行数；等价 `update(null, wrapper)`，不触发自动填充 |
+| 删除 | `deleteById(id)` / `deleteById(entity)` | `int` | 返回影响行数；配 `@TableLogic` 转逻辑删除，需自动填充 `updateTime` 时传 `entity` |
+| 删除 | `deleteBatchIds(ids)` | `int` | 返回实际删除行数；空集合入参前先判空 |
+| 删除 | `delete(wrapper)` | `int` | 返回实际删除行数；业务用 `deleted > 0` 防重复扣计数 |
 
 ## LambdaQueryWrapper 常用条件速查
 
@@ -80,10 +86,15 @@ flowchart LR
 
 适用场景：**Service 实现类继承了 `ServiceImpl<Mapper, Entity>`，想省略 `new Wrapper` 和 `mapper.xxx(...)`**。
 
-| 链式入口 | 常用终结方法 | 等价于 |
+| 链式写法 | 返回值 | 说明 |
 | :--- | :--- | :--- |
-| `lambdaQuery()` | `.list()` / `.one()` / `.count()` / `.exists()` | `mapper.selectList/One/Count/exists(new LambdaQueryWrapper<>())` |
-| `lambdaUpdate()` | `.set(...).update()` / `.setSql(...).update(new User())` | `mapper.update(entityOrNull, new LambdaUpdateWrapper<>()) > 0` |
+| `lambdaQuery().eq(...).list()` | `List<T>` | 条件查列表，无结果返回空 `List` |
+| `lambdaQuery().eq(...).one()` / `.oneOpt()` | `T` / `Optional<T>` | 查单条，无结果返回 `null` / `Optional.empty()` |
+| `lambdaQuery().eq(...).count()` | `Long` | 查总数，无记录返回 `0L` |
+| `lambdaQuery().eq(...).exists()` | `boolean` | 判断记录是否存在 |
+| `lambdaQuery().eq(...).page(page)` | `IPage<T>` | 分页查询 |
+| `lambdaUpdate().eq(...).set(...).update()` | `boolean` | 影响行数 `> 0` 返回 `true`；需自动填充传 `.update(new User())` |
+| `lambdaUpdate().eq(...).remove()` | `boolean` | 条件删除，影响行数 `> 0` 返回 `true` |
 
 ## 常用代码模板
 
