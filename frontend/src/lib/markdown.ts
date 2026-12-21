@@ -6,7 +6,7 @@ const parser = remark().use(remarkGfm);
 
 function textOf(node: Nodes): string {
   if (node.type === "image") return node.alt ?? "";
-  if (node.type === "code" && node.lang === "drawio") return "";
+  if (node.type === "code" && (node.lang === "drawio" || node.lang === "svg")) return "";
   if ("value" in node) return node.value;
   if ("children" in node) return node.children.map(textOf).join(node.type === "root" ? "\n" : "");
   return "";

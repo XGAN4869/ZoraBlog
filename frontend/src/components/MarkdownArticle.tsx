@@ -6,6 +6,7 @@ import { markdownArticleHref, markdownAssetHref } from "@/data/notes";
 import { remarkArticleHeadings } from "@/lib/markdown";
 import { remarkObsidian } from "@/lib/obsidian";
 import { CodeBlock } from "@/components/CodeBlock";
+import { DiagramBlock } from "@/components/DiagramBlock";
 import "./MarkdownArticle.css";
 
 export function MarkdownArticle({ article }: { article: Article }) {
@@ -22,6 +23,9 @@ export function MarkdownArticle({ article }: { article: Article }) {
             const content = code.children.map((child) => child.type === "text" ? child.value : "").join("").replace(/\n$/, "");
             const classes = Array.isArray(code.properties.className) ? code.properties.className : [];
             const language = classes.find((name) => typeof name === "string" && name.startsWith("language-"))?.toString().slice(9);
+            if (language === "mermaid" || language === "svg") {
+              return <DiagramBlock code={content} language={language} />;
+            }
             return <CodeBlock code={content} language={language} />;
           },
           a({ href, children, title }) {

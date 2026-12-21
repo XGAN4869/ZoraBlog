@@ -8,6 +8,8 @@ const languages = {
   tsx: () => import("shiki/langs/tsx.mjs").then((module) => module.default),
   vue: () => import("shiki/langs/vue.mjs").then((module) => module.default),
   go: () => import("shiki/langs/go.mjs").then((module) => module.default),
+  java: () => import("shiki/langs/java.mjs").then((module) => module.default),
+  sql: () => import("shiki/langs/sql.mjs").then((module) => module.default),
   css: () => import("shiki/langs/css.mjs").then((module) => module.default),
   html: () => import("shiki/langs/html.mjs").then((module) => module.default),
   json: () => import("shiki/langs/json.mjs").then((module) => module.default),
@@ -16,6 +18,7 @@ const languages = {
   markdown: () => import("shiki/langs/markdown.mjs").then((module) => module.default),
   mermaid: () => import("shiki/langs/mermaid.mjs").then((module) => module.default),
   xml: () => import("shiki/langs/xml.mjs").then((module) => module.default),
+  nginx: () => import("shiki/langs/nginx.mjs").then((module) => module.default),
 };
 const aliases: Record<string, string> = { js: "javascript", jsx: "tsx", ts: "typescript", sh: "bash", shell: "bash", shellscript: "bash", md: "markdown", env: "dotenv", drawio: "xml" };
 let instance: Promise<HighlighterCore> | undefined;
