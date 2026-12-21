@@ -39,22 +39,6 @@
   width: var(--control-height);
   height: var(--control-height);
   object-fit: contain;
-  filter: drop-shadow(-1px 1px 4px rgba(242, 161, 100, .12))
-    drop-shadow(1px -1px 4px rgba(142, 186, 255, .14));
-  animation: brand-glow-breathe 7s ease-in-out infinite;
-}
-@keyframes brand-glow-breathe {
-  0%, 100% {
-    filter: drop-shadow(-1px 1px 4px rgba(242, 161, 100, .12))
-      drop-shadow(1px -1px 4px rgba(142, 186, 255, .14));
-  }
-  50% {
-    filter: drop-shadow(-1px 1px 6px rgba(242, 161, 100, .20))
-      drop-shadow(1px -1px 6px rgba(142, 186, 255, .22));
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .brand-mark { animation: none; }
 }
 .desktop-nav {
   display: flex;

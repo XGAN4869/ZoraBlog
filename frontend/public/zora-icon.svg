@@ -7,18 +7,8 @@
       <stop offset=".66" stop-color="#c3b0f0"/>
       <stop offset="1" stop-color="#8ebaff"/>
     </linearGradient>
-    <filter id="zora-glow" x="180" y="180" width="900" height="900" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-      <feGaussianBlur in="SourceGraphic" stdDeviation="12"/>
-      <feComponentTransfer>
-        <feFuncA type="linear" slope=".35"/>
-      </feComponentTransfer>
-      <feMerge>
-        <feMergeNode/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
   </defs>
-  <g stroke="url(#zora-gradient)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" filter="url(#zora-glow)">
+  <g stroke="url(#zora-gradient)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round">
     <path d="M 292 623 H 450 Q 459 623 454 632 L 278 936 Q 272 946 283 946 H 527 Q 535 946 535 938 V 424 Q 535 416 543 416 H 681 C 790 416 870 473 870 563 C 870 628 838 677 774 704 Q 765 708 769 719 L 849 936 Q 853 946 842 946 H 603"/>
     <rect x="624" y="486" width="105" height="171" rx="50"/>
     <path d="M 800 354 L 961 286 L 883 438 Z"/>

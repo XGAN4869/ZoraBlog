@@ -7,11 +7,10 @@ import { Button } from "@/components/ui/button";
 
 const greeting = "Hi, I am Zora.";
 const reflections = [
-  { zh: "想走得更远，也想学会安心停留。", en: "I want to go further, and learn to feel at ease when I pause." },
-  { zh: "保持好奇，给自己慢慢生长的时间。", en: "Stay curious, and give myself time to grow." },
-  { zh: "认真写代码，也认真感受风吹过的傍晚。", en: "Write code with care, and feel the evening breeze." },
-  { zh: "想和在意的人，分享普通又珍贵的一天。", en: "Share an ordinary, precious day with the people I care about." },
-  { zh: "世界很大，想按自己的步调去看看。", en: "The world is wide. I want to explore it at my own pace." },
+  { zh: "保持好奇，慢慢生长。", en: "Stay curious, grow quietly." },
+  { zh: "写干净的代码，留清晰的笔记。", en: "Clean code, clear notes." },
+  { zh: "向远方走，也安心停留。", en: "Go further, stay grounded." },
+  { zh: "把复杂拆透，把表达写短。", en: "Dissect deep, express crisp." },
 ];
 
 type IntroductionFrame = {
@@ -27,11 +26,11 @@ function Introduction() {
 
   useEffect(() => {
     if (reducedMotion) return;
-    const delay = frame.phase === "holding" ? 6500
-      : frame.characters === 0 ? 350
-      : frame.phase === "greeting" ? 105
+    const delay = frame.phase === "holding" ? 5600
+      : frame.characters === 0 ? 320
+      : frame.phase === "greeting" ? 95
       : frame.phase === "erasing" ? 18
-      : frame.characters >= reflection.zh.length ? 28 : 80;
+      : frame.characters >= reflection.zh.length ? 26 : 72;
     const timer = window.setTimeout(() => {
       setFrame((current) => {
         if (current.phase === "holding") return { ...current, phase: "erasing" };
@@ -62,7 +61,12 @@ function Introduction() {
 
   return (
     <>
-      <h1 className="cmd-greeting" aria-label={greeting} data-typing-complete={greetingComplete}>
+      <h1
+        className="cmd-greeting"
+        aria-label={greeting}
+        data-text={greeting}
+        data-typing-complete={greetingComplete}
+      >
         <span aria-hidden="true">{greetingText.replace(/\.$/, "")}</span>
         <span className="cmd-greeting-dot" aria-hidden="true">{greetingText.endsWith(".") ? "." : ""}</span>
         {!greetingComplete && <span className="cmd-cursor cmd-greeting-cursor" aria-hidden="true" />}
@@ -89,17 +93,24 @@ function CommandWindow() {
       <div className="cmd-titlebar">
         <Terminal size={14} aria-hidden="true" />
         <span>zora@home: ~</span>
+        <span className="cmd-live-pill" aria-hidden="true">
+          <i className="cmd-live-dot" />
+          ONLINE
+        </span>
         <span className="cmd-window-dots" aria-hidden="true"><i /><i /><i /></span>
       </div>
       <div className="cmd-body">
         <p className="cmd-command"><span>❯</span> who am i</p>
         <Introduction />
-        <p className="cmd-command"><span>❯</span> explore ./notes</p>
+        <p className="cmd-command cmd-next"><span>❯</span> explore ./notes</p>
         <Button asChild variant="outline" className="cmd-explore">
           <Link to="/articles">探索文章 <ArrowRight /></Link>
         </Button>
       </div>
-      <div className="cmd-status"><span>React / Vue / TypeScript</span><span>UTF-8</span></div>
+      <div className="cmd-status">
+        <span>Java / Vue / TypeScript</span>
+        <span>SYS // UTF-8</span>
+      </div>
     </section>
   );
 }
@@ -107,9 +118,9 @@ function CommandWindow() {
 function RecentNotes() {
   const recent = [...articles].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
   return (
-    <section className="home-module home-recent" aria-labelledby="home-recent-title">
+    <section className="home-module home-recent cyber-panel" aria-labelledby="home-recent-title">
       <div className="home-module-heading">
-        <h2 id="home-recent-title">最近文章</h2>
+        <h2 id="home-recent-title">最近更新</h2>
         <Link to="/articles" aria-label="查看全部文章"><ArrowUpRight size={16} /></Link>
       </div>
       <div className="home-note-list">
@@ -130,12 +141,12 @@ export function HomeModules() {
       <CommandWindow />
       <RecentNotes />
       <div className="home-shortcuts">
-        <Link className="home-module home-shortcut" to="/#projects">
+        <Link className="home-module home-shortcut cyber-panel" to="/#projects">
           <Code2 aria-hidden="true" />
           <span>项目</span>
           <ArrowUpRight className="shortcut-arrow" aria-hidden="true" />
         </Link>
-        <Link className="home-module home-shortcut" to="/#notes">
+        <Link className="home-module home-shortcut cyber-panel" to="/#notes">
           <NotebookPen aria-hidden="true" />
           <span>手记</span>
           <ArrowUpRight className="shortcut-arrow" aria-hidden="true" />
