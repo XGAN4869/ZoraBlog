@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, Download, List } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -74,7 +75,27 @@ export function ArticlePage() {
                 {article.date} · {article.readTime} 分钟阅读
               </span>
             </div>
-            <h1>{article.title}</h1>
+            <h1 className="anchored-heading">
+              {article.title}
+              <a
+                href={`/articles/${article.slug}`}
+                className="heading-anchor"
+                aria-label="复制本文链接"
+                title="点击复制本文链接"
+                onClick={async (event) => {
+                  event.preventDefault();
+                  const url = `${window.location.origin}/articles/${article.slug}`;
+                  try {
+                    await navigator.clipboard.writeText(url);
+                    toast.success("已复制本文链接");
+                  } catch {
+                    toast.error("复制失败，请手动复制地址栏");
+                  }
+                }}
+              >
+                #
+              </a>
+            </h1>
             {article.summary && <p className="article-lead">{article.summary}</p>}
             <div className="author-line">
               <span className="mini-avatar">Z.</span>
@@ -84,7 +105,29 @@ export function ArticlePage() {
             {article.markdown ? <MarkdownArticle article={article} /> : <div className="article-prose">
               {article.sections.map((section, index) => (
                 <section key={section.heading} id={`section-${index}`}>
-                  <h2>{section.heading}</h2>
+                  <h2 className="anchored-heading">
+                    {section.heading}
+                    <a
+                      href={`#section-${index}`}
+                      className="heading-anchor"
+                      aria-label="复制此标题链接"
+                      title="点击复制标题锚点链接"
+                      onClick={async (event) => {
+                        event.preventDefault();
+                        const id = `section-${index}`;
+                        window.history.replaceState(null, "", `#${id}`);
+                        document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+                        try {
+                          await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}#${id}`);
+                          toast.success("已复制标题链接");
+                        } catch {
+                          toast.error("复制失败，请右键锚点复制链接");
+                        }
+                      }}
+                    >
+                      #
+                    </a>
+                  </h2>
                   {section.paragraphs.map((paragraph) => (
                     <p key={paragraph}>{paragraph}</p>
                   ))}

@@ -5,6 +5,32 @@
 .markdown-prose h4 { font-size: 19px; line-height: 1.55; }
 .markdown-prose :is(h5, h6) { font-size: 17px; line-height: 1.6; }
 .markdown-prose :is(h2, h3, h4, h5, h6):empty { display: none; }
+.anchored-heading { position: relative; }
+.heading-anchor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 8px;
+  padding: 0 4px;
+  border-radius: 5px;
+  font: 500 0.78em/1 var(--mono);
+  color: var(--muted-foreground);
+  text-decoration: none !important;
+  opacity: 0;
+  transition: opacity 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+  vertical-align: baseline;
+}
+.anchored-heading:hover .heading-anchor,
+.heading-anchor:focus-visible {
+  opacity: 1;
+}
+.heading-anchor:hover {
+  color: var(--primary);
+  background: var(--secondary);
+}
+@media (hover: none) {
+  .heading-anchor { opacity: 0.55; }
+}
 .markdown-prose :is(p, li, blockquote) { font-size: 17.5px; line-height: 1.95; color: var(--foreground); font-weight: 400; }
 .markdown-prose strong { color: var(--foreground); font-weight: 650; }
 .markdown-prose p { margin-bottom: 20px; }
