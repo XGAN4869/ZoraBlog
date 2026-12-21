@@ -1,23 +1,50 @@
 import type { Article } from "./articles";
 import { markdownDocument } from "../lib/markdown";
-import roadmap from "../content/roadmap.json";
 
 const content = import.meta.glob<string>("../content/articles/**/*.md", { eager: true, query: "?raw", import: "default" });
 const downloads = import.meta.glob<string>("../content/articles/**/*.md", { eager: true, query: "?url", import: "default" });
 
 type NoteDefinition = { file: string; slug: string; title: string; summary: string; category: string; source?: string; date?: string };
 const definitions: NoteDefinition[] = [
-  { file: "backend/go语法.md", slug: "go-syntax", title: "Go 语法笔记", summary: "记录变量、结构体、指针、map、切片与接口等 Go 语法。", category: "Go" },
-  { file: "backend/HTTP请求.md", slug: "http-request", title: "HTTP 请求与 Gin 参数绑定", summary: "请求结构体、binding 标签与 Gin 的参数绑定流程。", category: "Go" },
-  { file: "backend/interface接口.md", slug: "go-interface", title: "Go interface 接口", summary: "用代码理解接口赋值、动态类型与动态值。", category: "Go" },
-  { file: "backend/knowledge.md", slug: "go-backend-basics", title: "Go 后端知识笔记", summary: "后端分层、并发安全、环境变量、编译链接与序列化。", category: "Go" },
-  { file: "backend/vscode的go配置.md", slug: "go-vscode-setup", title: "VS Code 的 Go 开发配置", summary: "Go 开发环境的 VS Code 配置参考。", category: "Go" },
-  { file: "backend/登录认证.md", slug: "go-authentication", title: "Go 登录认证与 JWT", summary: "登录认证方式与 JWT 的 JSON、编码和签名过程。", category: "Go" },
-  { file: "backend/路由.md", slug: "go-routing", title: "Gin 路由与传参", summary: "URL 结构、传参方式，以及 Gin、Echo、Chi 和标准库的路由对照。", category: "Go" },
-  { file: "backend/中间件.md", slug: "go-middleware", title: "Go 中间件", summary: "中间件执行时机与请求处理链的设计记录。", category: "Go" },
-  { file: "backend/之前main用哈希表实现.md", slug: "go-memory-users", title: "Go 内存用户存储的早期实现", summary: "保留早期使用 map、读写锁和 Gin 处理用户请求的 main.go 示例。", category: "Go" },
-  { file: "obsidian/ui组件封装与统一主题.md", slug: "ui-components-theme", title: "UI 组件封装与统一主题", summary: "从博客源码理解 UI 组件、主题变量与 ThemeProvider 的职责。", category: "工程实践" },
-  ...roadmap.notes,
+  // Java 写代码速查（10 篇）
+  { file: "java/速查/01-Controller与Service写法速查.md", slug: "java-controller-service-cheatsheet", title: "Controller 与 Service 写法速查", summary: "五步开发顺序、Controller 常用注解、Service 返回契约与最小可抄模板。", category: "Java 写代码速查", date: "2026.12.21" },
+  { file: "java/速查/02-DTO分层与Jackson规范速查.md", slug: "java-dto-jackson-cheatsheet", title: "DTO 分层与 Jackson 规范速查", summary: "Form/Query/Param/Entity/Row/VO 命名表、校验与 Jackson 注解、阿里 POJO 强制规约。", category: "Java 写代码速查", date: "2026.12.21" },
+  { file: "java/速查/03-Java集合Stream与多态速查.md", slug: "java-collection-stream-cheatsheet", title: "Java 集合、Stream 与多态速查", summary: "List/Set/Map/ArrayDeque/PriorityQueue 常用方法、Stream 速查与保序组装模板。", category: "Java 写代码速查", date: "2026.12.21" },
+  { file: "java/速查/04-MyBatis-Plus常用API速查.md", slug: "java-mp-api-cheatsheet", title: "MyBatis-Plus 常用 API 速查", summary: "Entity 注解、BaseMapper 方法、LambdaQueryWrapper 条件与 update(null, wrapper) 避坑。", category: "Java 写代码速查", date: "2026.12.21" },
+  { file: "java/速查/05-MyBatis-XML标签与动态SQL速查.md", slug: "java-mybatis-xml-cheatsheet", title: "MyBatis XML 标签与动态 SQL 速查", summary: "MP vs XML 选型、XML 高频标签、手写 XML 时 MP 注解失效清单与完整模板。", category: "Java 写代码速查", date: "2026.12.21" },
+  { file: "java/速查/06-MySQL常用语句函数与迁移速查.md", slug: "java-mysql-sql-cheatsheet", title: "MySQL 常用语句、函数与迁移速查", summary: "SQL 执行顺序、高频函数与 NOT IN 陷阱、ALTER 改表与 LEFT JOIN 回填分批模板。", category: "Java 写代码速查", date: "2026.12.21" },
+  { file: "java/速查/07-MySQL建表约束索引与防重幂等速查.md", slug: "java-mysql-constraint-idempotency-cheatsheet", title: "MySQL 建表约束、索引与防重幂等速查", summary: "建表约束关键字、联合索引与 EXPLAIN 速查、UNIQUE KEY + INSERT IGNORE 幂等模板。", category: "Java 写代码速查", date: "2026.12.21" },
+  { file: "java/速查/08-Spring事务写法速查.md", slug: "java-spring-tx-cheatsheet", title: "Spring 事务写法速查", summary: "@Transactional 参数与失效坑速查、autocommit 对照及多表/FOR UPDATE 事务模板。", category: "Java 写代码速查", date: "2026.12.21" },
+  { file: "java/速查/09-MySQL锁并发选型速查.md", slug: "java-mysql-lock-cheatsheet", title: "MySQL 锁并发选型速查", summary: "SQL 加锁行为表、并发读写 5 场景选型与 4 套可直接复制的代码模板。", category: "Java 写代码速查", date: "2026.12.21" },
+  { file: "java/速查/10-Redis场景与游标分页检索速查.md", slug: "java-redis-search-cheatsheet", title: "Redis 场景与游标分页检索速查", summary: "Redis 适用与禁区速查、XML/MP 复合游标分页、FULLTEXT vs LIKE 与 emoji 高亮模板。", category: "Java 写代码速查", date: "2026.12.21" },
+
+  // Java 面试必看（4 篇）
+  { file: "java/面试/01-Java基础集合与HashMap底层必看.md", slug: "java-interview-basics-ds", title: "Java 基础、集合与 HashMap 底层必看", summary: "向上转型多态、后端集合选型，以及 HashMap 2 的幂容量与扰动运算底层原理。", category: "Java 面试必看", date: "2026.12.21" },
+  { file: "java/面试/02-MySQL索引联合索引与读写权衡.md", slug: "java-interview-mysql-index", title: "MySQL B+ 树索引、联合索引与读写权衡", summary: "聚簇/二级索引与回表、联合索引反推铁律、tb_note 5 套索引拆解与大 V 热点写边界。", category: "Java 面试必看", date: "2026.12.21" },
+  { file: "java/面试/03-InnoDB锁机制Next-Key与死锁原理.md", slug: "java-interview-innodb-locks", title: "InnoDB 锁机制、Next-Key 区间与死锁原理", summary: "锁的三维度与 B+ 树载体、Next-Key 区间退化推演、两阶段锁冲突模型与 FOR UPDATE 防重死锁原因。", category: "Java 面试必看", date: "2026.12.21" },
+  { file: "java/面试/04-后端高频架构权衡与Redis瀑布流.md", slug: "java-interview-architecture-tradeoffs", title: "后端高频架构权衡：搜索分层、冗余计数与 Redis 瀑布流", summary: "跨表排序分页反推、fans_count 反范式权衡、Redis 多版本快照瀑布流与三种版本锚点母题。", category: "Java 面试必看", date: "2026.12.21" },
+
+  // 前端速查（10 篇）
+  { file: "frontend/ts/01-TS类型系统接口与工具类型速查.md", slug: "ts-types-utilities-cheatsheet", title: "TypeScript 类型系统、接口与工具类型速查", summary: "tsconfig 关键项、unknown/never/object 边界、interface vs type、内置工具类型与 infer 模板。", category: "TypeScript", date: "2026.12.21" },
+  { file: "frontend/ts/02-TS函数重载类泛型与易混速查.md", slug: "ts-class-generics-gotchas-cheatsheet", title: "TypeScript 函数重载、类泛型与易混速查", summary: "编译时 vs 运行时产物、函数重载、extends/implements、Symbol/迭代器与 declare module 模板。", category: "TypeScript", date: "2026.12.21" },
+  { file: "frontend/js/01-JS类型数组对象与原型闭包速查.md", slug: "js-core-array-object-cheatsheet", title: "JS 类型、数组对象与原型闭包速查", summary: "类型判断与宏微任务、数组增删改查全表（含 ES2023）、对象遍历与冻结、手写 new 与防抖模板。", category: "JavaScript", date: "2026.12.21" },
+  { file: "frontend/js/02-Promise手撕与OOP组合模式速查.md", slug: "js-promise-oop-cheatsheet", title: "Promise 手撕与 OOP 组合模式速查", summary: "Promise 核心机制与可运行手写源码、extends/implements/Mixin 对比与组合策略模式。", category: "JavaScript", date: "2026.12.21" },
+  { file: "frontend/js/03-SSE流式通信与AbortSignal速查.md", slug: "js-sse-abort-cheatsheet", title: "SSE 流式通信与 AbortSignal 速查", summary: "fetch ReadableStream vs axios vs EventSource、SSE 切帧规则与 AbortController 完整模板。", category: "JavaScript", date: "2026.12.21" },
+  { file: "frontend/vue/01-Vue3常用API生命周期与路由SSR速查.md", slug: "vue3-api-router-ssr-cheatsheet", title: "Vue3 常用 API、生命周期与路由 SSR 速查", summary: "ref/reactive、computed/watch、Pinia/Composables、KeepAlive 清理、hash/history 路由与 SSR 避坑。", category: "Vue", date: "2026.12.21" },
+  { file: "frontend/vue/02-Vue3与Vue2渲染机制核心速查.md", slug: "vue-rendering-cheatsheet", title: "Vue3 与 Vue2 渲染机制核心速查", summary: "Vue2 vs Vue3 渲染全维度对照、Vue3 运行时调用链与三大高频认知纠偏。", category: "Vue", date: "2026.12.21" },
+  { file: "frontend/css/01-CSS常用布局与滚动条速查.md", slug: "css-layout-cheatsheet", title: "CSS 常用布局与滚动条速查", summary: "全屏固定顶栏滚动、居中、防换行、聊天气泡换行与 position 定位参照物速查。", category: "CSS", date: "2026.12.21" },
+  { file: "frontend/browser/01-浏览器进程缓存与事件循环速查.md", slug: "browser-process-eventloop-cheatsheet", title: "浏览器进程、缓存与事件循环速查", summary: "Chrome 四大进程、事件循环顺序、四种刷新缓存命中表与 SPA history 路由 Nginx 配置。", category: "浏览器", date: "2026.12.21" },
+  { file: "frontend/browser/02-V8执行内存GC与前端排查清单速查.md", slug: "browser-v8-debug-cheatsheet", title: "V8 执行、内存 GC 与前端排查清单速查", summary: "V8 字节码与 JIT 链路、虚拟内存与四大内存泄漏来源、DevTools 排障速查清单。", category: "浏览器", date: "2026.12.21" },
+
+  // 后端 Go 速查（3 篇）
+  { file: "go/01-Go语法与Interface速查.md", slug: "go-syntax", title: "Go 语法、接口与并发速查", summary: "导出规则、new 与 make、Struct/Map 构造函数、Interface 断言与 sync.RWMutex 并发模板。", category: "Go", date: "2026.12.21" },
+  { file: "go/02-Gin路由绑定与中间件速查.md", slug: "go-gin-cheatsheet", title: "Gin 路由、传参绑定与中间件速查", summary: "Gin 10 种传参方式速查表、主流 Go 路由框架对照、ShouldBindJSON 与洋葱中间件模板。", category: "Go", date: "2026.12.21" },
+  { file: "go/03-Go三层架构配置与JWT认证速查.md", slug: "go-architecture-jwt", title: "Go 三层架构、配置与 JWT 认证速查", summary: "Handler/Service/Repository 三层职责、集中式 config.go 规范、主流认证方式与 JWT 模板。", category: "Go", date: "2026.12.21" },
+
+  // 工程实践速查（3 篇）
+  { file: "engineering/01-Vue3与TS工程化脚手架速查.md", slug: "engineering-vue3-ts-setup", title: "Vue3 + TS 工程化脚手架速查", summary: "vue-tsc、ESLint/Prettier/Husky/Commitlint 配置、Vite 多微服务代理与 Axios 拦截器模板。", category: "工程实践", date: "2026.12.21" },
+  { file: "engineering/02-Vite环境变量与K8s构建注入速查.md", slug: "engineering-vite-env-k8s", title: "Vite 环境变量与 K8s 构建注入速查", summary: ".env 加载优先级、VITE_* 构建期安全红线与 CI 写入 .env.production.local 模板。", category: "工程实践", date: "2026.12.21" },
+  { file: "engineering/03-React组件封装与CSS变量主题速查.md", slug: "ui-components-theme", title: "React 组件封装与 CSS 变量主题速查", summary: "主题管理与组件封装边界、CSS 变量到 Tailwind 切换链路与 cva/cn 封装模板。", category: "工程实践", date: "2026.12.21" },
 ];
 
 export const markdownArticles: Article[] = definitions.map(({ file, ...definition }) => {
@@ -27,12 +54,12 @@ export const markdownArticles: Article[] = definitions.map(({ file, ...definitio
   const document = markdownDocument(markdown, definition.title);
   return {
     ...definition,
-    date: definition.date ?? "2026.10.13", // Import/publication date, not an inferred creation date.
+    date: definition.date ?? "2026.12.21",
     readTime: document.readTime,
     cover: "notes",
     markdown,
     markdownUrl: downloads[path],
-    source: definition.source ?? file.replace(/^backend\//, "backend/notes/").replace(/^obsidian\//, "ObsidianNote/"),
+    source: definition.source ?? file,
     sections: document.outline.map((heading) => ({ ...heading, paragraphs: [] })),
   };
 });
@@ -45,9 +72,8 @@ export function markdownArticleHref(href: string, source?: string, wiki = false)
   let path: string;
   try { path = decodeURIComponent(rawPath).replaceAll("\\", "/"); }
   catch { return; }
-  path = path.replace(/^路线\//, "roadmap/");
   const segments: string[] = [];
-  const relative = path.startsWith("roadmap/") ? path : `${source.slice(0, source.lastIndexOf("/"))}/${path}`;
+  const relative = `${source.slice(0, source.lastIndexOf("/"))}/${path}`;
   for (const segment of relative.split("/")) {
     if (segment === "..") segments.pop();
     else if (segment && segment !== ".") segments.push(segment);
@@ -70,15 +96,6 @@ export function markdownArticleHref(href: string, source?: string, wiki = false)
 
 export function markdownAssetHref(href: string, source?: string): string | undefined {
   if (!source || /^[a-z][a-z\d+.-]*:/i.test(href) || href.startsWith("//")) return;
-  if (roadmap.assets.some((asset) => asset.url === href)) return href;
-  let path: string;
-  try { path = decodeURIComponent(href).replaceAll("\\", "/"); } catch { return; }
-  const segments: string[] = [];
-  for (const segment of `${source.slice(0, source.lastIndexOf("/"))}/${path}`.split("/")) {
-    if (segment === "..") segments.pop();
-    else if (segment && segment !== ".") segments.push(segment);
-  }
-  const exact = roadmap.assets.find((asset) => asset.source === segments.join("/"));
-  const candidates = roadmap.assets.filter((asset) => asset.source.split("/").at(-1) === path.split("/").at(-1));
-  return exact?.url ?? (candidates.length === 1 ? candidates[0].url : undefined);
+  if (href.startsWith("/note-assets/")) return href;
+  return undefined;
 }

@@ -192,14 +192,15 @@ export const articles: Article[] = [
 
 export const categories = [
   "全部",
-  "React",
+  "Java 写代码速查",
+  "Java 面试必看",
   "TypeScript",
-  "Vue",
-  "CSS",
-  "Go",
   "JavaScript",
+  "Vue",
+  "React",
+  "CSS",
   "浏览器",
-  "Node.js",
+  "Go",
   "工程实践",
   "手记",
 ];

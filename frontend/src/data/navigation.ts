@@ -2,12 +2,17 @@ import { articles } from "@/data/articles";
 
 export const articleModules = [
   {
+    id: "java",
+    label: "Java",
+    categories: ["Java 写代码速查", "Java 面试必看"],
+  },
+  {
     id: "frontend",
     label: "前端",
-    categories: ["React", "Vue", "TypeScript", "JavaScript", "CSS", "浏览器"],
+    categories: ["TypeScript", "JavaScript", "Vue", "React", "CSS", "浏览器"],
   },
+  { id: "backend", label: "后端", categories: ["Go"] },
   { id: "engineering", label: "工程", categories: ["工程实践"] },
-  { id: "backend", label: "后端", categories: ["Go", "Node.js"] },
   { id: "journal", label: "手记", categories: ["手记"] },
 ];
 
