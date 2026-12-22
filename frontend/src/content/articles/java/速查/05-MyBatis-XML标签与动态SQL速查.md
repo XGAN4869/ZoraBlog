@@ -17,6 +17,34 @@ flowchart TD
 | 关联表**只补展示字段**（头像、是否点赞） | MP 单表 `LIMIT` + Java `IN` 批量组装 | `Entity` → `VO` |
 | 关联表**决定过滤/排序/谁上榜**、聚合计算列（`hotScore`）、公共可见性片段 | 手写 XML | `XxxRow` / `List<XxxRow>` |
 
+## Mapper 划分与继承 `BaseMapper` / `IService` 速查
+
+**判断标准不是「用不用 XML」，而是「有没有对应一张具体的数据库表（实体类）」**：
+
+| 场景 | Mapper 是否继承 `BaseMapper<T>` | Service 是否继承 `IService<T>` | 放哪里 |
+| :--- | :--- | :--- | :--- |
+| 单表基础操作（如 `tb_user` / `tb_follow`） | ✅ `extends BaseMapper<User>` | ✅ 可继承 `IService<User>` | **1 张表严格建 1 个 Mapper** |
+| 单表 + 自定义复杂 XML（如热搜词、笔记关联作者） | ✅ **完全共存**（继承 `BaseMapper<T>` + 写 XML 方法） | ✅ 可继承 | 放主表对应 Mapper + 同名 XML |
+| 独立跨表查询（如全局搜索、报表，无对应单表） | ❌ **不继承**（没有对应实体 `T`） | ❌ 不继承，做纯业务组合 Service | 单独建 `SearchMapper` + `SearchMapper.xml` |
+
+```java
+// 1. 对应单表但也要写 XML：继承 BaseMapper 与自定义 XML 完全共存
+@Mapper
+public interface SearchHistoryMapper extends BaseMapper<SearchHistory> {
+    List<String> selectHotKeywords(@Param("limit") int limit); // 写在 SearchHistoryMapper.xml
+}
+
+// 2. 跨多表 Service：不强行继承 ServiceImpl，直接注入所需的多个 Mapper
+@Service
+@RequiredArgsConstructor
+public class SearchServiceImpl implements SearchService {
+    private final SearchMapper searchMapper;       // 独立跨表 XML，不继承 BaseMapper
+    private final UserMapper userMapper;           // 对应 tb_user -> extends BaseMapper<User>
+    private final FollowMapper followMapper;       // 对应 tb_follow -> extends BaseMapper<Follow>
+    private final BlockMapper blockMapper;         // 对应 tb_block -> extends BaseMapper<Block>
+}
+```
+
 ## XML 高频标签与语法速查
 
 | 标签 / 语法 | 作用 | 写法与避坑 |

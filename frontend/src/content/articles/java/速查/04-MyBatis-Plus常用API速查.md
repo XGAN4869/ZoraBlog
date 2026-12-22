@@ -54,14 +54,18 @@ flowchart LR
 
 适用场景：**单表查询（`selectList`/`selectOne`/`selectCount`）和条件删除（`delete`）**。
 
-| 分类 | 方法 | 生成 SQL | 必看坑点 |
+> **参数约定**：`col` = 列方法引用（`User::getId`）；`val` = 条件值；`cond` = `boolean` 开关（所有条件方法均支持放第 1 参，`false` 跳过）；`w` = 框架传入的**子 Wrapper**（`Consumer<LambdaQueryWrapper<T>>`，不是循环，只跑一次用来拼括号内的子条件）。
+
+| 分类 | 方法与参数 | 生成 SQL | 参数说明与坑点 |
 | :--- | :--- | :--- | :--- |
-| 比较 | `.eq` / `.ne` / `.gt` / `.ge` / `.lt` / `.le` | `=` / `!=` / `>` / `>=` / `<` / `<=` | 左侧写 `Entity::getXxx` 反推列名，右侧预编译防注入 |
-| 集合范围 | `.in` / `.notIn` / `.between` | `IN (...)` / `NOT IN (...)` / `BETWEEN` | 集合可能为空时务必加首参布尔开关 |
-| 模糊空值 | `.like` / `.likeLeft` / `.likeRight` / `.isNull` / `.isNotNull` | `%v%` / `%v` / `v%` / `IS NULL` | 前导 `%` 不走 B+ 树索引 |
-| 动态开关 | `.eq(cond, Col, val)` / `.notIn(!ids.isEmpty(), Col, ids)` | `cond == false` 时跳过 | 防止拼出非法 SQL `NOT IN ()` |
-| 括号分组 | `.and(w -> w.xxx().or().yyy())` | `AND ( ... OR ... )` | `OR` 必须套 `.and(w -> ...)` 防优先级越界 |
-| 列与排序 | `.select(Col...)` / `.orderByDesc(Col...)` / `.last("LIMIT 20")` | 指定列 / `ORDER BY` / 截断 | 少查大字段避免 `SELECT *` |
+| 比较 | `.eq(col, val)` / `.ne` / `.gt` / `.ge` / `.lt` / `.le` | `=` / `!=` / `>` / `>=` / `<` / `<=` | `col` 反推列名，`val` 预编译 `?` 防注入 |
+| 集合 | `.in(col, Collection<?> vals)` / `.notIn(col, vals)` | `IN (...)` / `NOT IN (...)` | `vals` 传 `List`/`Set`（也支持可变参）；可能为空时加首参 `!vals.isEmpty()` 防拼出 `IN ()` |
+| 区间 | `.between(col, v1, v2)` / `.notBetween(col, v1, v2)` | `BETWEEN v1 AND v2` | 闭区间，包含边界 `v1` 和 `v2` |
+| 模糊 | `.like(col, val)` / `.likeLeft(col, val)` / `.likeRight(col, val)` | `%v%` / `%v` / `v%` | `val` 只需传原词，框架自动补 `%`；前导 `%` 不走 B+ 树索引 |
+| 空值 | `.isNull(col)` / `.isNotNull(col)` | `IS NULL` / `IS NOT NULL` | 只传列 `col`，不要写 `.eq(col, null)` |
+| 动态开关 | `.eq(boolean cond, col, val)` / `.notIn(!ids.isEmpty(), col, ids)` | `cond == false` 时忽略 | 替代手写 `if (...) wrapper.eq(...)` |
+| 括号分组 | `.and(w -> w.xxx().or().yyy())` / `.and(cond, w -> ...)` | `AND ( ... OR ... )` | `w` 是括号内的子 Wrapper；`OR` 必须套 `.and(w -> ...)` 防优先级越界 |
+| 列与排序 | `.select(col1, col2...)` / `.orderByDesc(col...)` / `.last(String sql)` | 指定列 / `ORDER BY` / 末尾拼 SQL | 少查大字段避免 `SELECT *`；`.last("LIMIT 20")` 直接拼末尾注意防注入 |
 
 ## LambdaUpdateWrapper 常用方法速查
 

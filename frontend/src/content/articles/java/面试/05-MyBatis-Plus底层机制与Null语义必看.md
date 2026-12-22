@@ -51,3 +51,13 @@ MyBatis-Plus 只是在 MyBatis 执行前增加了一层 **SQL 生成期增强**�
 - `@TableName`、`@TableId`、`@TableField`、`@TableLogic` 只在 MP 解析实体 `TableInfo` 并自动拼装 `BaseMapper` SQL 时起作用。
 - 手写 XML 跳过了 MP 的 SQL 拼装器，直接交给原生 MyBatis 执行，因此 `WHERE` 里必须显式手写 `AND deleted = 0`。
 - **例外边界**：MP 的**执行期拦截器插件**（如分页插件、防全表更新与删除插件、乐观锁拦截器）挂在 MyBatis `Interceptor` 链上，对自定义 XML 同样生效。
+
+## 5. 什么时候继承 `BaseMapper` / `IService`，多表 Mapper 怎么划分？
+
+高频认知误区是「用了手写 XML 就不能继承 `BaseMapper`」。**真正的分界线只有一个：它有没有对应一张具体的数据库表（单表实体类）**。
+
+- **单表 1 对 1 建基础 Mapper**：有 3 张表、3 个实体（`User`、`Follow`、`Block`），就建 3 个各自 `extends BaseMapper<对应实体>` 的 Mapper；涉及多表的业务 Service 不继承 `ServiceImpl`，而是通过 `@RequiredArgsConstructor` 同时注入多个 Mapper 组合编排。
+- **继承 `BaseMapper` 与手写 XML 完全共存**：只要 Mapper 明确归属某张单表（如 `SearchHistoryMapper extends BaseMapper<SearchHistory>` 或 `NoteMapper`），就能同时享受 MP 单表 CRUD 和同名 XML 里的自定义复杂 SQL。
+- **跨表 XML 的两种归属**：
+  1. 以某张主表为主的联查（如查笔记顺带关联作者）→ 直接放主表 `NoteMapper` + `NoteMapper.xml`；
+  2. 独立跨表聚合/全局搜索/报表（没有对应的单表，填不出 `BaseMapper<?>` 泛型）→ 单独建纯查询 `SearchMapper` + `SearchMapper.xml`（**不继承 `BaseMapper`**），对应 `SearchService` 也**不继承 `IService`**。
