@@ -1,6 +1,6 @@
 # MyBatis-Plus 底层机制与 Null 语义必看
 
-面试问 MyBatis-Plus 很少考背 API，常考四个一问就露馅的底层边界：`null` 在不同位置为什么表现相反、自动填充为什么有时失效、方法引用 `::` 怎么反推列名、以及手写 XML 时 MP 注解为什么失效。
+面试问 MyBatis-Plus 很少考背 API，常考几个一问就露馅的底层与线上边界：`null` 在不同位置为什么表现相反、自动填充为什么有时失效、方法引用 `::` 怎么反推列名、手写 XML 时注解为何失效、Mapper 怎么划分，以及空集合下 `in` / `notIn` 的语义反转。
 
 ## 1. 两槽位供料模型与 `null` 的 5 种语义
 
@@ -61,3 +61,15 @@ MyBatis-Plus 只是在 MyBatis 执行前增加了一层 **SQL 生成期增强**�
 - **跨表 XML 的两种归属**：
   1. 以某张主表为主的联查（如查笔记顺带关联作者）→ 直接放主表 `NoteMapper` + `NoteMapper.xml`；
   2. 独立跨表聚合/全局搜索/报表（没有对应的单表，填不出 `BaseMapper<?>` 泛型）→ 单独建纯查询 `SearchMapper` + `SearchMapper.xml`（**不继承 `BaseMapper`**），对应 `SearchService` 也**不继承 `IService`**。
+
+## 6. 为什么 `.in(!ids.isEmpty(), ...)` 是高危线上坑？（空集合语义反转）
+
+直接给 `.in()` 或 `.notIn()` 传空集合，SQL 会拼出非法的 `IN ()` / `NOT IN ()` 报错。很多人为了省事，顺手都加上 MP 的首参开关 `condition`，但这会在集合为空时引发**完全相反的业务语义**：
+
+| 写法 | 集合含义 | 集合为 `[]` 时跳过条件的结果 | 是否正确 |
+| :--- | :--- | :--- | :--- |
+| `.notIn(!blockIds.isEmpty(), col, blockIds)` | **黑名单排除**（全集 \ ∅ = 全集） | 不拼条件 → 查全表（没人被拉黑） | ✅ 正确 |
+| `.in(!topicIds.isEmpty(), col, topicIds)` | **白名单交集**（全集 ∩ ∅ = ∅） | 不拼条件 → **退化为查全表**（本应返回空） | ❌ 高危越权 / OOM |
+
+- **线上后果**：白名单 `in` 跳过条件后，`WHERE` 约束消失，轻则把整张表加载进内存引发 OOM / 慢查询，重则导致**未授权数据全量泄露**（如查「当前用户有权限的文档 ID 列表」为空时返回了所有人的文档）。
+- **统一规范**：`notIn` 判空用 `condition` 跳过；凡是白名单 `in`（含 `LambdaQueryWrapper.in`、`selectBatchIds`、XML `<foreach>` 拼 `IN`），必须在查库前**提前短路 `return List.of()`**，既守住空集语义，又省一次无效 DB IO。

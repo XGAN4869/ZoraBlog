@@ -59,13 +59,22 @@ flowchart LR
 | 分类 | 方法与参数 | 生成 SQL | 参数说明与坑点 |
 | :--- | :--- | :--- | :--- |
 | 比较 | `.eq(col, val)` / `.ne` / `.gt` / `.ge` / `.lt` / `.le` | `=` / `!=` / `>` / `>=` / `<` / `<=` | `col` 反推列名，`val` 预编译 `?` 防注入 |
-| 集合 | `.in(col, Collection<?> vals)` / `.notIn(col, vals)` | `IN (...)` / `NOT IN (...)` | `vals` 传 `List`/`Set`（也支持可变参）；可能为空时加首参 `!vals.isEmpty()` 防拼出 `IN ()` |
+| 集合 | `.in(col, Collection<?> vals)` / `.notIn(col, vals)` | `IN (...)` / `NOT IN (...)` | `vals` 传 `List`/`Set`；**`notIn` 判空用首参跳过，`in` 判空必须提前 `return []`**（见下） |
 | 区间 | `.between(col, v1, v2)` / `.notBetween(col, v1, v2)` | `BETWEEN v1 AND v2` | 闭区间，包含边界 `v1` 和 `v2` |
 | 模糊 | `.like(col, val)` / `.likeLeft(col, val)` / `.likeRight(col, val)` | `%v%` / `%v` / `v%` | `val` 只需传原词，框架自动补 `%`；前导 `%` 不走 B+ 树索引 |
 | 空值 | `.isNull(col)` / `.isNotNull(col)` | `IS NULL` / `IS NOT NULL` | 只传列 `col`，不要写 `.eq(col, null)` |
 | 动态开关 | `.eq(boolean cond, col, val)` / `.notIn(!ids.isEmpty(), col, ids)` | `cond == false` 时忽略 | 替代手写 `if (...) wrapper.eq(...)` |
 | 括号分组 | `.and(w -> w.xxx().or().yyy())` / `.and(cond, w -> ...)` | `AND ( ... OR ... )` | `w` 是括号内的子 Wrapper；`OR` 必须套 `.and(w -> ...)` 防优先级越界 |
 | 列与排序 | `.select(col1, col2...)` / `.orderByDesc(col...)` / `.last(String sql)` | 指定列 / `ORDER BY` / 末尾拼 SQL | 少查大字段避免 `SELECT *`；`.last("LIMIT 20")` 直接拼末尾注意防注入 |
+
+### 空集合大坑：`in`（白名单）vs `notIn`（黑名单）
+
+| 场景 | 集合为空 `[]` 时若跳过条件 | 正确写法 |
+| :--- | :--- | :--- |
+| `notIn`（黑名单过滤） | 无条件 → 查全表（没人被拉黑，✅ 语义正确） | `.notIn(!blockIds.isEmpty(), User::getId, blockIds)` |
+| `in`（白名单查询） | 无条件 → **查出全表！**（本应返回空，❌ 经典大坑） | 提前短路：`if (ids == null \|\| ids.isEmpty()) return List.of();` |
+
+> **一句话记住**：`notIn` 判空用 `cond` 跳过；`in` 判空必须**提前 `return` 空集合**（避免全表泄露，也省一次无效查库）。
 
 ## LambdaUpdateWrapper 常用方法速查
 
@@ -79,7 +88,7 @@ flowchart LR
 | `.setIncrBy(Col, num)` / `.setDecrBy(Col, num)` | MP 3.5+ 原子自增 / 自减语法糖（等价 `.setSql`） | `.setDecrBy(User::getFansCount, 1)` |
 | 搭配 `WHERE` 条件 | 继承所有 `.eq` / `.gt` / `.and` 等筛选方法 | `.eq(User::getId, id).gt(User::getFansCount, 0)` |
 
-**核心心法：把 `update(参数1, 参数2)` 看成拼 SQL 的两个槽位**
+### `update(entity, wrapper)` 两槽位供料模型
 
 ```sql
 UPDATE 表名
@@ -182,4 +191,11 @@ List<Long> topicIds = rows.stream()
         .map(NoteTopic::getTopicId)
         .toList();
 // mock: [3, 5, 8]
+
+// 7. 白名单 in 判空：必须提前短路返回（❌ 绝不能写 .in(!topicIds.isEmpty(), ...)）
+if (topicIds == null || topicIds.isEmpty()) {
+    return List.of(); // 避免跳过条件查出全表，顺带省一次无效查库
+}
+List<Topic> topics = topicMapper.selectList(
+        new LambdaQueryWrapper<Topic>().in(Topic::getId, topicIds));
 ```
