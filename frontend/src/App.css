@@ -858,8 +858,7 @@
 }
 .reading-layout {
   display: grid;
-  grid-template-columns: minmax(0, 820px) 208px;
-  gap: 40px;
+  grid-template-columns: minmax(0, 860px);
   justify-content: center;
   margin-top: 40px;
   align-items: start;

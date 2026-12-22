@@ -1,19 +1,11 @@
-import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, Download, List } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/base/sidebar";
 import { ArticleDirectory } from "@/components/ArticleDirectory";
-import { ArticleOutline } from "@/components/ArticleOutline";
+import { FloatingOutlineDock } from "@/components/FloatingOutlineDock";
 import { CodeBlock } from "@/components/CodeBlock";
 import { MarkdownArticle } from "@/components/MarkdownArticle";
 import { NotFound } from "@/pages/NotFound";
@@ -22,7 +14,6 @@ import { readingArticles } from "@/data/navigation";
 
 export function ArticlePage() {
   const { slug } = useParams();
-  const [outlineOpen, setOutlineOpen] = useState(false);
   const reducedMotion = useReducedMotion();
   const article = articles.find((item) => item.slug === slug);
   if (!article) return <NotFound />;
@@ -44,15 +35,6 @@ export function ArticlePage() {
               className="mobile-directory-trigger"
               aria-label="打开文章目录"
             />
-            {article.sections.length > 0 && <Button
-              variant="ghost"
-              size="icon"
-              className="mobile-outline-trigger"
-              aria-label="打开文章大纲"
-              onClick={() => setOutlineOpen(true)}
-            >
-              <List />
-            </Button>}
           </div>
         </div>
         <motion.div
@@ -146,20 +128,8 @@ export function ArticlePage() {
               </Link>}
             </nav>
           </article>
-          <ArticleOutline key={article.slug} article={article} />
         </motion.div>
-        <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}>
-          <DialogContent className="outline-dialog">
-            <DialogHeader>
-              <DialogTitle>本页大纲</DialogTitle>
-              <DialogDescription>{article.title}</DialogDescription>
-            </DialogHeader>
-            <ArticleOutline
-              article={article}
-              onNavigate={() => setOutlineOpen(false)}
-            />
-          </DialogContent>
-        </Dialog>
+        <FloatingOutlineDock key={article.slug} article={article} />
       </SidebarProvider>
     </main>
   );

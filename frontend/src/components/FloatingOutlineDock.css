@@ -1,0 +1,249 @@
+/* Right-edge minimal line-art dinosaur bookmark & subtle floating outline card */
+.outline-dino-dock {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+/* Quiet bookmark tab anchored to right edge */
+.outline-dino-tab {
+  position: relative;
+  pointer-events: auto;
+  width: 38px;
+  height: 52px;
+  padding: 0 3px 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
+  border-right: 0;
+  border-radius: 14px 0 0 14px;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: -2px 4px 12px rgba(15, 23, 42, 0.05);
+  opacity: 0.72;
+  cursor: pointer;
+  transition:
+    opacity 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.dark .outline-dino-tab {
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  box-shadow: -4px 6px 16px rgba(0, 0, 0, 0.26);
+  opacity: 0.76;
+}
+
+.outline-dino-dock.is-open .outline-dino-tab,
+.outline-dino-tab:hover {
+  opacity: 1;
+  border-color: color-mix(in srgb, #c3b0f0 42%, var(--border));
+  background: color-mix(in srgb, var(--card) 96%, transparent);
+  box-shadow: -3px 6px 16px rgba(15, 23, 42, 0.08);
+}
+
+.dark .outline-dino-dock.is-open .outline-dino-tab,
+.dark .outline-dino-tab:hover {
+  box-shadow: -4px 8px 20px rgba(0, 0, 0, 0.36);
+}
+
+.outline-dino-dock.is-open .outline-dino-tab::before {
+  content: "";
+  position: absolute;
+  top: -36px;
+  bottom: -36px;
+  left: -12px;
+  width: 12px;
+}
+
+.outline-dino-progress {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  right: 0;
+  width: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 55%, transparent);
+  overflow: hidden;
+}
+
+.outline-dino-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: top center;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #8ebaff 0%, #c3b0f0 52%, #f2a164 100%);
+  opacity: 0.78;
+  transition: transform 0.18s ease-out;
+}
+
+.dino-bookmark-svg {
+  width: 26px;
+  height: 22px;
+  display: block;
+  overflow: visible;
+}
+
+/* Subtle floating outline card right next to the bookmark tab */
+.outline-dino-card {
+  position: relative;
+  pointer-events: auto;
+  width: 264px;
+  max-height: min(64svh, 480px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--border) 92%, transparent);
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 10px 28px rgba(15, 23, 42, 0.08),
+    0 2px 8px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+  transform-origin: right center;
+}
+
+.dark .outline-dino-card {
+  background: color-mix(in srgb, var(--card) 90%, transparent);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.outline-dino-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 12px 9px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+.outline-dino-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.outline-dino-count {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, var(--secondary) 85%, transparent);
+}
+
+.outline-dino-pin {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.outline-dino-pin:hover {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+
+.outline-dino-pin.active {
+  color: var(--foreground);
+  background: color-mix(in srgb, #c3b0f0 16%, transparent);
+}
+
+.outline-dino-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 8px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.outline-dino-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  padding: 5.5px 10px;
+  border-radius: 8px;
+  font-size: 12.8px;
+  line-height: 1.48;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.outline-dino-item.is-sub {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.outline-dino-item:hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--secondary) 72%, transparent);
+}
+
+.outline-dino-item[aria-current="location"] {
+  color: var(--foreground);
+  font-weight: 600;
+  background: color-mix(in srgb, #c3b0f0 10%, var(--secondary));
+}
+
+.dark .outline-dino-item[aria-current="location"] {
+  background: color-mix(in srgb, #c3b0f0 14%, transparent);
+}
+
+.outline-dino-active-bar {
+  position: absolute;
+  left: 3px;
+  top: 7px;
+  bottom: 7px;
+  width: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #8ebaff 0%, #c3b0f0 52%, #f2a164 100%);
+  opacity: 0.85;
+}
+
+.outline-dino-item-text {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .outline-dino-dock {
+    gap: 6px;
+  }
+  .outline-dino-tab {
+    width: 34px;
+    height: 48px;
+  }
+  .dino-bookmark-svg {
+    width: 24px;
+    height: 20px;
+  }
+  .outline-dino-card {
+    width: min(252px, calc(100vw - 48px));
+    max-height: min(60svh, 440px);
+  }
+}
