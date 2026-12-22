@@ -14,6 +14,30 @@ test("search opens with keyboard and navigates to a matching article", async ({ 
   await expect(page).toHaveURL(/vue-composable-state/);
 });
 
+test("note navigation replaces the previous article from both menus", async ({ page }) => {
+  const heading = page.locator(".reading-content h1");
+  const directory = page.getByRole("navigation", { name: "文章分类目录" });
+  await page.goto("/articles/java-controller-service-cheatsheet");
+  await expect(heading).toContainText("Controller 与 Service");
+
+  await directory.getByRole("link", { name: /MyBatis-Plus 常用 API/ }).click();
+  await expect(page).toHaveURL(/\/articles\/java-mp-api-cheatsheet$/);
+  await expect(heading).toHaveCount(1);
+  await expect(heading).toContainText("MyBatis-Plus 常用 API");
+
+  await page.getByRole("navigation", { name: "主导航" }).getByRole("button", { name: "后端" }).hover();
+  await page.locator(".category-menu").getByRole("link", { name: /SQL 分类（DDL\/DML）/ }).click();
+  await expect(page).toHaveURL(/\/articles\/java-interview-sql-ddl-dml$/);
+  await expect(heading).toHaveCount(1);
+  await expect(heading).toContainText("SQL 分类（DDL/DML）");
+  await expect(directory.locator('a[aria-current="page"]')).toHaveAttribute("href", "/articles/java-interview-sql-ddl-dml");
+
+  await page.goBack();
+  await expect(heading).toContainText("MyBatis-Plus 常用 API");
+  await page.goForward();
+  await expect(heading).toContainText("SQL 分类（DDL/DML）");
+});
+
 test("desktop navigation, outline and browser history open the correct articles", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("navigation", { name: "主导航" }).getByRole("button", { name: "前端", exact: true }).hover();

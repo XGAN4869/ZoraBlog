@@ -38,7 +38,7 @@ export function ArticlePage() {
           </div>
         </div>
         <motion.div
-          key={article.slug}
+          key={`content-${article.slug}`}
           className={`reading-layout${article.sections.length ? "" : " no-outline"}`}
           initial={{
             opacity: reducedMotion ? 1 : 0,
@@ -129,7 +129,7 @@ export function ArticlePage() {
             </nav>
           </article>
         </motion.div>
-        <FloatingOutlineDock key={article.slug} article={article} />
+        <FloatingOutlineDock key={`outline-${article.slug}`} article={article} />
       </SidebarProvider>
     </main>
   );
