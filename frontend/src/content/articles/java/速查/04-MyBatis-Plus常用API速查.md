@@ -147,22 +147,39 @@ int updated = userMapper.update(new User(), new LambdaUpdateWrapper<User>()
         .gt(User::getFansCount, 0)
         .setSql("fans_count = fans_count - 1"));
 
-// 3. 同一语句出现 3 个 null（首参不传实体 + .set 主动清空数据库列，如撤销注销）
+// 3. 同一语句出现 3 个 null（首参不传实体 + .set 清空列，如撤销注销）
 userMapper.update(null, new LambdaUpdateWrapper<User>()
         .eq(User::getId, me)
         .eq(User::getStatus, STATUS_CANCELLING)
         .set(User::getStatus, STATUS_NORMAL)
-        .set(User::getCancelApplyTime, null)      // SET cancel_apply_time = NULL
-        .set(User::getCancelEffectiveTime, null)); // SET cancel_effective_time = NULL
+        .set(User::getCancelApplyTime, null)
+        .set(User::getCancelEffectiveTime, null));
 
 // 4. 查字段为空用 isNull，不要写 .eq(Col, null)
 List<User> list = userMapper.selectList(new LambdaQueryWrapper<User>()
         .isNull(User::getCancelApplyTime));
 
-// 5. IService 链式写法（更简洁，适合 ServiceImpl 内直接用）
+// 5. IService 链式写法（适合 ServiceImpl 内直接用）
 boolean ok = this.lambdaUpdate()
         .eq(User::getId, userId)
         .gt(User::getFansCount, 0)
         .setSql("fans_count = fans_count - 1")
         .update(new User());
+
+// 6. 只查单字段 + Stream 抽取（.select 仍返回实体，接 map 才拿到字段集合）
+// ① 只用 .select -> List<NoteTopic>（未查列均为 null）
+List<NoteTopic> rows = noteTopicMapper.selectList(new LambdaQueryWrapper<NoteTopic>()
+        .select(NoteTopic::getTopicId)
+        .eq(NoteTopic::getNoteId, 101L));
+// mock: [
+//   { id: null, noteId: null, topicId: 3 },
+//   { id: null, noteId: null, topicId: 5 },
+//   { id: null, noteId: null, topicId: 8 }
+// ]
+
+// ② 再接 Stream.map -> List<Long>（需去重换 .collect(Collectors.toSet())）
+List<Long> topicIds = rows.stream()
+        .map(NoteTopic::getTopicId)
+        .toList();
+// mock: [3, 5, 8]
 ```
