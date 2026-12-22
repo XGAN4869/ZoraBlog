@@ -1,10 +1,13 @@
 import { markdownArticles } from "./notes";
 
+export type ArticleTrack = "写代码速查" | "面试必看";
+
 export type Article = {
   slug: string;
   title: string;
   summary: string;
   category: string;
+  track?: ArticleTrack;
   date: string;
   readTime: number;
   cover: "react" | "typescript" | "architecture" | "vue" | "css" | "notes";
@@ -22,6 +25,7 @@ export const articles: Article[] = [
     title: "好的 React 组件，从划清边界开始",
     summary: "组件拆分不是把文件变短，而是让状态、职责和数据流各就其位。",
     category: "React",
+    track: "写代码速查",
     date: "2026.10.08",
     readTime: 6,
     cover: "react",
@@ -55,6 +59,7 @@ export const articles: Article[] = [
     title: "用 TypeScript，把“不可能”写进类型",
     summary: "从一个请求状态出发，理解联合类型如何消除不合理的状态组合。",
     category: "TypeScript",
+    track: "写代码速查",
     date: "2026.10.05",
     readTime: 5,
     cover: "typescript",
@@ -85,6 +90,7 @@ export const articles: Article[] = [
     title: "从页面到工程：我的前端组织方式",
     summary: "一个能持续演进的目录结构，应该跟着业务走，也给变化留出空间。",
     category: "工程实践",
+    track: "写代码速查",
     date: "2026.10.02",
     readTime: 7,
     cover: "architecture",
@@ -115,6 +121,7 @@ export const articles: Article[] = [
     title: "Vue 组合式函数：复用逻辑，也保留边界",
     summary: "关于 computed、watch 和副作用的一次重新整理。",
     category: "Vue",
+    track: "写代码速查",
     date: "2026.09.28",
     readTime: 5,
     cover: "vue",
@@ -140,6 +147,7 @@ export const articles: Article[] = [
     title: "设计变量，是暗色主题的起点",
     summary: "用语义化颜色组织明暗主题，让视觉层次比颜色数量更重要。",
     category: "CSS",
+    track: "写代码速查",
     date: "2026.09.24",
     readTime: 4,
     cover: "css",
@@ -192,15 +200,14 @@ export const articles: Article[] = [
 
 export const categories = [
   "全部",
-  "Java 写代码速查",
-  "Java 面试必看",
+  "Java",
+  "Go",
   "TypeScript",
   "JavaScript",
   "Vue",
   "React",
   "CSS",
   "浏览器",
-  "Go",
   "工程实践",
   "手记",
 ];
@@ -210,7 +217,7 @@ export function filterArticles(query: string, category = "全部") {
   const matching = articles.filter(
     (article) =>
       (category === "全部" || article.category === category) &&
-      `${article.title} ${article.summary} ${article.category} ${article.markdown ?? ""}`
+      `${article.title} ${article.summary} ${article.category} ${article.track ?? ""} ${article.markdown ?? ""}`
         .toLocaleLowerCase()
         .includes(keyword),
   );

@@ -27,7 +27,7 @@ import {
 import { Toaster } from "@/components/ui/sonner";
 import { BlogNavigation } from "@/components/BlogNavigation";
 import { AnimatedThemeToggler } from "@/registry/magicui/animated-theme-toggler";
-import { articleModules, categoryArticles } from "@/data/navigation";
+import { articleModules, categoryArticles, categoryTrackGroups } from "@/data/navigation";
 import { articles, filterArticles } from "@/data/articles";
 import "./Site.css";
 
@@ -112,19 +112,38 @@ function Header({ onSearch }: { onSearch: () => void }) {
               <DropdownMenuSub key={module.id}>
                 <DropdownMenuSubTrigger>{module.label}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  {module.categories.map((category) => (
-                    <div key={category}>
-                      <DropdownMenuLabel>{category}</DropdownMenuLabel>
-                      {categoryArticles(category).map((article) => (
-                        <DropdownMenuItem
-                          key={article.slug}
-                          onSelect={() => navigate(`/articles/${article.slug}`)}
-                        >
-                          {article.title}
-                        </DropdownMenuItem>
-                      ))}
-                    </div>
-                  ))}
+                  {module.categories.map((category) => {
+                    const trackGroups = categoryTrackGroups(category);
+                    return (
+                      <div key={category}>
+                        <DropdownMenuLabel>{category}</DropdownMenuLabel>
+                        {trackGroups.length > 0
+                          ? trackGroups.map((group) => (
+                              <div key={group.track}>
+                                <DropdownMenuLabel className="mobile-track-label">
+                                  {group.track}
+                                </DropdownMenuLabel>
+                                {group.articles.map((article) => (
+                                  <DropdownMenuItem
+                                    key={article.slug}
+                                    onSelect={() => navigate(`/articles/${article.slug}`)}
+                                  >
+                                    {article.title}
+                                  </DropdownMenuItem>
+                                ))}
+                              </div>
+                            ))
+                          : categoryArticles(category).map((article) => (
+                              <DropdownMenuItem
+                                key={article.slug}
+                                onSelect={() => navigate(`/articles/${article.slug}`)}
+                              >
+                                {article.title}
+                              </DropdownMenuItem>
+                            ))}
+                      </div>
+                    );
+                  })}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             ))}

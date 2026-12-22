@@ -43,7 +43,9 @@ export function ArticleCard({ article, index }: { article: Article; index: numbe
         <Cover article={article} />
         <div className="article-card-body">
           <div className="article-meta">
-            <span className="category-label">{article.category}</span>
+            <span className="category-label">
+              {article.track ? `${article.category} · ${article.track}` : article.category}
+            </span>
             <time>{article.date}</time>
           </div>
           <h3>{article.title}</h3>

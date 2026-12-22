@@ -9,7 +9,7 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
-import { articleModules, categoryArticles } from "@/data/navigation";
+import { articleModules, categoryArticles, categoryTrackGroups } from "@/data/navigation";
 
 export function BlogNavigation() {
   const [value, setValue] = useState<string | null>(null);
@@ -40,21 +40,37 @@ export function BlogNavigation() {
               >
                 {module.categories.map((category) => {
                   const items = categoryArticles(category);
+                  const trackGroups = categoryTrackGroups(category);
                   return (
                     <section key={category}>
                       <div className="category-menu-heading">
                         <span>{category}</span>
                         <small>{items.length} 篇</small>
                       </div>
-                      {items.map((article) => (
-                        <NavigationMenuLink
-                          key={article.slug}
-                          render={<Link to={`/articles/${article.slug}`} />}
-                          onClick={close}
-                        >
-                          {article.title}
-                        </NavigationMenuLink>
-                      ))}
+                      {trackGroups.length > 0
+                        ? trackGroups.map((group) => (
+                            <div key={group.track} className="category-menu-track">
+                              <div className="category-menu-subhead">{group.track}</div>
+                              {group.articles.map((article) => (
+                                <NavigationMenuLink
+                                  key={article.slug}
+                                  render={<Link to={`/articles/${article.slug}`} />}
+                                  onClick={close}
+                                >
+                                  {article.title}
+                                </NavigationMenuLink>
+                              ))}
+                            </div>
+                          ))
+                        : items.map((article) => (
+                            <NavigationMenuLink
+                              key={article.slug}
+                              render={<Link to={`/articles/${article.slug}`} />}
+                              onClick={close}
+                            >
+                              {article.title}
+                            </NavigationMenuLink>
+                          ))}
                     </section>
                   );
                 })}

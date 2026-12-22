@@ -1,8 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
-import { BookOpen, ChevronRight, Folder } from "lucide-react";
-import { readingModules, categoryArticles } from "@/data/navigation";
+import { BookOpen, ChevronRight, Folder, FolderOpen } from "lucide-react";
+import {
+  readingModules,
+  categoryArticles,
+  categoryTrackGroups,
+  type TrackGroup,
+} from "@/data/navigation";
 import {
   DIRECTORY_EASE,
   useDirectoryMotion,
@@ -50,7 +55,7 @@ function AnimatedCategoryPanel({
           animate={{ height: "auto", opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
           transition={{
-            duration: reducedMotion ? 0 : 0.24,
+            duration: reducedMotion ? 0 : 0.22,
             ease: DIRECTORY_EASE,
           }}
         />
@@ -58,6 +63,75 @@ function AnimatedCategoryPanel({
     >
       {children}
     </CollapsibleContent>
+  );
+}
+
+function DirectoryTrackFolder({
+  group,
+  slug,
+  reducedMotion,
+}: {
+  group: TrackGroup;
+  slug: string;
+  reducedMotion: boolean;
+}) {
+  const hasActive = group.articles.some((article) => article.slug === slug);
+  const [open, setOpen] = useState(() => hasActive || group.track === "写代码速查");
+  const { setOpenMobile } = useSidebar();
+  const transition = {
+    duration: reducedMotion ? 0 : 0.2,
+    ease: DIRECTORY_EASE,
+  };
+
+  return (
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      className="directory-track-group"
+      render={<SidebarMenuSubItem />}
+    >
+      <CollapsibleTrigger
+        render={
+          <button
+            type="button"
+            className="directory-track-trigger"
+            aria-expanded={open}
+          />
+        }
+      >
+        <motion.span
+          className="directory-track-chevron"
+          initial={false}
+          animate={{ rotate: open ? 90 : 0 }}
+          transition={transition}
+        >
+          <ChevronRight size={13} />
+        </motion.span>
+        <span>{group.track}</span>
+        <small className="directory-track-count">{group.articles.length}</small>
+      </CollapsibleTrigger>
+      <AnimatePresence initial={false}>
+        {open && (
+          <AnimatedCategoryPanel key="track-items" reducedMotion={reducedMotion}>
+            <ul className="directory-track-list">
+              {group.articles.map((article) => (
+                <li key={article.slug}>
+                  <SidebarMenuSubButton
+                    render={<Link to={`/articles/${article.slug}`} />}
+                    isActive={article.slug === slug}
+                    aria-current={article.slug === slug ? "page" : undefined}
+                    title={article.title}
+                    onClick={() => setOpenMobile(false)}
+                  >
+                    <span>{article.title}</span>
+                  </SidebarMenuSubButton>
+                </li>
+              ))}
+            </ul>
+          </AnimatedCategoryPanel>
+        )}
+      </AnimatePresence>
+    </Collapsible>
   );
 }
 
@@ -73,6 +147,7 @@ function DirectoryCategory({
   reducedMotion: boolean;
 }) {
   const items = categoryArticles(category);
+  const trackGroups = categoryTrackGroups(category);
   const [open, setOpen] = useState(() =>
     items.some((article) => article.slug === slug),
   );
@@ -101,7 +176,7 @@ function DirectoryCategory({
           />
         }
       >
-        <Folder />
+        {panelOpen ? <FolderOpen /> : <Folder />}
         <motion.span
           className="whitespace-nowrap"
           initial={false}
@@ -124,19 +199,28 @@ function DirectoryCategory({
         {panelOpen && (
           <AnimatedCategoryPanel key="content" reducedMotion={reducedMotion}>
             <SidebarMenuSub className="group-data-[collapsible=icon]:flex">
-              {items.map((article) => (
-                <SidebarMenuSubItem key={article.slug}>
-                  <SidebarMenuSubButton
-                    render={<Link to={`/articles/${article.slug}`} />}
-                    isActive={article.slug === slug}
-                    aria-current={article.slug === slug ? "page" : undefined}
-                    title={article.title}
-                    onClick={() => setOpenMobile(false)}
-                  >
-                    <span>{article.title}</span>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-              ))}
+              {trackGroups.length > 0
+                ? trackGroups.map((group) => (
+                    <DirectoryTrackFolder
+                      key={`${category}-${group.track}-${slug}`}
+                      group={group}
+                      slug={slug}
+                      reducedMotion={reducedMotion}
+                    />
+                  ))
+                : items.map((article) => (
+                    <SidebarMenuSubItem key={article.slug}>
+                      <SidebarMenuSubButton
+                        render={<Link to={`/articles/${article.slug}`} />}
+                        isActive={article.slug === slug}
+                        aria-current={article.slug === slug ? "page" : undefined}
+                        title={article.title}
+                        onClick={() => setOpenMobile(false)}
+                      >
+                        <span>{article.title}</span>
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                  ))}
             </SidebarMenuSub>
           </AnimatedCategoryPanel>
         )}
