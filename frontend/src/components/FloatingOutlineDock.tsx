@@ -26,10 +26,9 @@ function ZoraDinoHeadSvg({ active }: { active: boolean }) {
           y2="4"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0" stopColor="#f2a164" />
-          <stop offset="0.34" stopColor="#f3b1b8" />
-          <stop offset="0.66" stopColor="#c3b0f0" />
-          <stop offset="1" stopColor="#8ebaff" />
+          <stop offset="0" stopColor="#6366f1" />
+          <stop offset="0.52" stopColor="#3b82f6" />
+          <stop offset="1" stopColor="#22d3ee" />
         </linearGradient>
       </defs>
       <g

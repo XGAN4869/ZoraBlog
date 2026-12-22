@@ -41,22 +41,22 @@
   --card-foreground: #181c22;
   --popover: #ffffff;
   --popover-foreground: #20242a;
-  --primary: #bf4b0b;
+  --primary: #2563eb;
   --primary-foreground: #ffffff;
   --secondary: #f4f6f8;
   --secondary-foreground: #303842;
   --muted: #f4f6f8;
   --muted-foreground: #626d7b;
-  --accent: #fff1e7;
-  --accent-foreground: #20242a;
+  --accent: #eef4ff;
+  --accent-foreground: #181c22;
   --destructive: #ce354d;
   --border: #e5e9ee;
   --input: #d4dae2;
-  --ring: #bf4b0b;
+  --ring: #2563eb;
   --radius: 0.5rem;
   --mono: "JetBrains Mono Variable", Consolas, monospace;
   --header-bg: rgba(252, 253, 255, 0.94);
-  --hero-tint: rgba(255, 166, 91, 0.10);
+  --hero-tint: rgba(59, 130, 246, 0.08);
   color-scheme: light;
   color: var(--foreground);
   background: var(--background);
@@ -79,20 +79,20 @@
   --card-foreground: #f2f4f7;
   --popover: #1c1f23;
   --popover-foreground: #eff0f2;
-  --primary: #eea06a;
-  --primary-foreground: #24180f;
+  --primary: #38bdf8;
+  --primary-foreground: #09131c;
   --secondary: #23262b;
   --secondary-foreground: #e4e7eb;
   --muted: #202329;
   --muted-foreground: #a0a9b6;
-  --accent: #34271e;
+  --accent: #182534;
   --accent-foreground: #eff0f2;
   --destructive: #f77b8b;
   --border: #30343a;
   --input: #414853;
-  --ring: #eea06a;
+  --ring: #38bdf8;
   --header-bg: rgba(16, 17, 19, 0.94);
-  --hero-tint: rgba(210, 106, 36, 0.13);
+  --hero-tint: rgba(56, 189, 248, 0.09);
   color-scheme: dark;
 }
 
@@ -154,7 +154,7 @@ a {
 button:disabled {
   cursor: default;
 }
-::selection { background: var(--primary); color: var(--primary-foreground); }
+::selection { background: var(--accent); color: var(--accent-foreground); }
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 4px;

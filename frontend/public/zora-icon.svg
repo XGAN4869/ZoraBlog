@@ -2,10 +2,9 @@
   <title>Zora dinosaur logo</title>
   <defs>
     <linearGradient id="zora-gradient" gradientUnits="userSpaceOnUse" x1="870" y1="946" x2="360" y2="416" color-interpolation="sRGB">
-      <stop offset="0" stop-color="#f2a164"/>
-      <stop offset=".34" stop-color="#f3b1b8"/>
-      <stop offset=".66" stop-color="#c3b0f0"/>
-      <stop offset="1" stop-color="#8ebaff"/>
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset=".52" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#22d3ee"/>
     </linearGradient>
   </defs>
   <g stroke="url(#zora-gradient)" stroke-width="35" stroke-linecap="round" stroke-linejoin="round">

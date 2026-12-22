@@ -1,40 +1,64 @@
 # MySQL 锁并发选型速查
 
-## SQL 语法与加锁行为速查
+## SQL 加锁行为与防幻读分工
 
 | SQL 语句 | 读取方式 | 加锁行为 |
 | :--- | :--- | :--- |
-| 普通 `SELECT ...` | MVCC 快照读 | **不加锁** |
-| `SELECT ... FOR SHARE` | 当前读 | 加 S 锁（共享锁，读读兼容、读写互斥） |
-| `SELECT ... FOR UPDATE` | 当前读 | 加 X 锁（排他锁，独占） |
-| `UPDATE` / `DELETE` | 当前读 | 对命中索引记录加 X 锁（RR 无索引则锁全表） |
-| `INSERT` | 写入 | 先申插入意向锁过间隙锁，插完给新行加 X 记录锁 |
+| 普通 `SELECT ...` | MVCC 快照读 | **不加锁**，也不会被写锁阻塞 |
+| `SELECT ... FOR SHARE` | 当前读 | 加 S 锁（共享读：读读兼容、读写互斥） |
+| `SELECT ... FOR UPDATE` | 当前读 | 加 X 锁（排他写：沾 X 就互斥排队） |
+| `UPDATE` / `DELETE` | 当前读 | 对命中索引加 X 锁（RR 级别没走索引会**锁全表**） |
+| `INSERT` | 写入 | **执行过程即加锁**：插前申插入意向锁过间隙锁，遇唯一键冲突加 S 锁校验，插完给新行加 X 记录锁 |
 
-## 并发读写 5 场景决策图
+> **为什么写代码不用自己手动防幻读？**
+> 防幻读是 **MySQL 在默认 RR 级别下自动兜底**的：普通 `SELECT` 靠 **MVCC 快照**，加锁读/改/删靠 **间隙锁 / 临键锁** 自动把冲突的并发 `INSERT` 拦在门外排队。
+> **写代码选锁只操心两件事**：① 防并发把业务数据改错（超卖、覆盖、重复写）；② 避开间隙锁副作用（**死锁**与**锁表卡顿**）。
+
+## 并发读写 6 场景选型速查
 
 ```mermaid
 flowchart TD
     START{"并发读写场景"}
-    START -->|"95% 日常查询"| READ["普通 SELECT (MVCC 快照读, 不加锁)"]
-    START -->|"新增防重 (点赞/关注/注册)"| INS["UNIQUE KEY + INSERT IGNORE / INSERT (绝不用 FOR UPDATE)"]
-    START -->|"修改已有行"| UPD{"修改复杂度?"}
-    UPD -->|"简单门槛/计数扣减"| ATOM["单条条件 UPDATE (WHERE 判条件 + rows > 0)"]
-    UPD -->|"跨分钟编辑防覆盖"| OPT["乐观锁 version (WHERE version = ?)"]
-    UPD -->|"高冲突 + 跨多表 Java 计算"| PESS["@Transactional + FOR UPDATE (固定加锁顺序)"]
+    START -->|"日常列表 / 详情查"| READ["普通 SELECT (MVCC 无锁)"]
+    START -->|"新增防重 (点赞/关注/收藏/注册)"| INS["UNIQUE KEY + INSERT IGNORE (绝不用 FOR UPDATE)"]
+    START -->|"修改已有行"| UPD{"冲突类型?"}
+    UPD -->|"防超卖 / 限频 / 状态机"| ATOM["单条条件 UPDATE (WHERE 门槛 + 判 rows > 0)"]
+    UPD -->|"跨分钟编辑防旧页覆盖"| OPT["乐观锁 version (WHERE version = old)"]
+    UPD -->|"高冲突 + Java 多步计算"| PESS["@Transactional + FOR UPDATE (固定顺序)"]
 ```
 
-| 业务场景 | 直接选方案 | 必看铁律 |
-| :--- | :--- | :--- |
-| 95% 日常列表 / 详情查询 | 普通 `SELECT` | 走 MVCC 快照读，不阻塞写 |
-| **新增防重**（点赞/收藏/关注/注册） | **`UNIQUE KEY` + `INSERT IGNORE`（或普通 `INSERT`）** | **绝不用 `FOR UPDATE`**（不存在时拿兼容间隙锁，再 `INSERT` 必死锁） |
-| 简单门槛改已有行（扣库存/粉丝数/30天限改昵称） | **单条条件 `UPDATE`**（判 `rows > 0`） | 1 条 SQL 打包当前读 + 判断 + 修改，最稳最快 |
-| 跨分钟读多写少防覆盖（双端改草稿） | **乐观锁 `version`** | `WHERE id = ? AND version = ?`，不提前持锁 |
-| 高冲突 + 必须 Java 复杂多表计算（转账/核销券） | **`@Transactional` + `SELECT ... FOR UPDATE`** | **全项目固定加锁顺序**（如按主键 `min -> max`）+ 短事务 |
+| 业务场景 | 推荐方案 | 防什么并发 bug | 为什么安全 / 不会死锁或幻读 |
+| :--- | :--- | :--- | :--- |
+| **1. 日常列表 / 详情查** | 普通 `SELECT` | 读写互相阻塞 | 走 MVCC 快照读不加锁，事务内读同一份快照也不幻读 |
+| **2. 抢券 / 扣库存 / 改粉丝数** | **单条条件原子 `UPDATE`** | 超卖、扣成负数、丢失更新 | 1 条 SQL 打包「当前读 + 门槛判断 + 写入」；主键只拿 **1 把记录锁**，0 死锁 |
+| **3. 限频改昵称 / 状态机流转** | **单条条件 `UPDATE`** | 并发连点绕过 30 天限制、重复取消 | 不用先查再改，MySQL 执行 `UPDATE` 时直接按最新行判 `WHERE`，后到的线程自动排队看新值并失败（`rows == 0`） |
+| **4. 点赞 / 关注 + 取消** | **`UNIQUE KEY` + `INSERT IGNORE` / `DELETE`** | 重复插入、重复加减计数 | 唯一索引兜底防重；**绕开了 `FOR UPDATE` 查空行拿间隙锁再 `INSERT` 的经典死锁** |
+| **5. 双端编辑草稿 / 改配置** | **乐观锁 `version`** | 跨分钟旧页面覆盖新保存 | 不长时间占 DB 锁；提交时 `WHERE version = ?` 原子比对，版本不对直接 `rows == 0` 提示刷新 |
+| **6. 钱包转账 / 打赏 / 核销券** | **`@Transactional` + `FOR UPDATE`** | 高冲突多行多表算错余额 | 锁定的是**已存在的唯一主键行**（纯记录锁不锁缝），且全站固定 `min -> max` 顺序加锁，永不成环 |
 
-## 4 套可直接复制的代码模板
+## 6 大高频场景代码模板
+
+### 场景 1：抢优惠券 / 扣库存（防超卖、防扣成负数）
+
+- **为什么安全**：`UPDATE` 走当前读（一定读到已提交最新库存），且主键等值命中只加 **1 把 X 记录锁**。两个并发请求同时扣最后 1 件库存时，后一个必须等前一个提交后再验 `stock > 0`，此时库存已成 `0`、条件不成立返回 `rows == 0`，**天然防超卖且 0 死锁**。
 
 ```java
-// 1. 单条条件 UPDATE：30 天内限改一次昵称（防并发连点）
+// 扣库存 / 抢券（MP LambdaUpdateWrapper 写法，fans_count / stock 同理）
+int rows = couponMapper.update(new Coupon(), new LambdaUpdateWrapper<Coupon>()
+        .eq(Coupon::getId, couponId)
+        .gt(Coupon::getStock, 0)                  // 门槛条件放进 WHERE
+        .setSql("stock = stock - 1"));            // 数据库原子扣减，绝不先查后算
+if (rows == 0) {
+    throw new BusinessException("库存不足，手慢了");
+}
+```
+
+### 场景 2：30 天限改昵称 / 订单状态流转（防并发连点重入）
+
+- **为什么安全**：如果先 `SELECT` 判断时间再 `UPDATE`，两个毫秒级连点会同时通过判断；改成把时间门槛 / 旧状态直接写进 `UPDATE ... WHERE`，第一个改完推进时间/状态后，第二个排队进来条件自动失效（`rows == 0`）。
+
+```java
+// 例 A：30 天内限改一次昵称（防并发连点）
 int rows = userMapper.update(new User(), new LambdaUpdateWrapper<User>()
         .eq(User::getId, me)
         .and(w -> w.isNull(User::getNicknameChangeableAt)
@@ -45,31 +69,107 @@ int rows = userMapper.update(new User(), new LambdaUpdateWrapper<User>()
 if (rows == 0) {
     throw new BusinessException("30 天内仅可修改一次昵称");
 }
+
+// 例 B：状态机流转防重复支付/取消（仅允许从 待支付 -> 已取消）
+int updated = orderMapper.update(new Order(), new LambdaUpdateWrapper<Order>()
+        .eq(Order::getId, orderId)
+        .eq(Order::getStatus, STATUS_UNPAID)
+        .set(Order::getStatus, STATUS_CANCELLED));
+if (updated == 0) {
+    return; // 已被其他请求处理过，幂等返回
+}
+```
+
+### 场景 3：点赞 / 收藏 / 关注与取消（新增防重 + 防重复改计数）
+
+- **核心分工（别把锁和防重混为一谈）**：**锁（Lock）**解决「并发操作如何协调」，**唯一约束（`UNIQUE`）**解决「哪些重复数据不允许存在」。若表没建 `UNIQUE`（如注册手机号、点赞联合键），就算并发 `INSERT` 加锁排队，照样能插进重复数据。
+- **为什么不用 `FOR UPDATE`**：查不存在的点赞行用 `FOR UPDATE` 会给双方都发兼容的间隙锁，接着两边 `INSERT` 必死锁。改用**唯一索引 `UNIQUE KEY (user_id, note_id)` + `INSERT IGNORE`**，唯一约束定死防重，只有真正插进去的那一次返回 `inserted == 1` 才累加计数；取消同理看 `deleted > 0`。
+
+```java
+// 1. 点赞 / 关注（表上必须建 UNIQUE KEY uk_user_target(user_id, target_id)）
+@Transactional(rollbackFor = Exception.class)
+public void follow(Long me, Long targetId) {
+    // INSERT IGNORE 重复时返回 0，不抛异常、不走间隙锁死锁
+    int inserted = followMapper.insertIgnore(me, targetId);
+    if (inserted > 0) {
+        // 先明细表后主表（全站统一顺序防多表死锁）
+        userMapper.update(new User(), new LambdaUpdateWrapper<User>()
+                .eq(User::getId, targetId)
+                .setSql("fans_count = fans_count + 1"));
+    }
+}
+
+// 2. 取消关注（用 deleted > 0 防并发连点把粉丝数扣两次）
+@Transactional(rollbackFor = Exception.class)
+public void unfollow(Long me, Long targetId) {
+    int deleted = followMapper.delete(new LambdaQueryWrapper<Follow>()
+            .eq(Follow::getUserId, me)
+            .eq(Follow::getTargetId, targetId));
+    if (deleted > 0) {
+        userMapper.update(new User(), new LambdaUpdateWrapper<User>()
+                .eq(User::getId, targetId)
+                .gt(User::getFansCount, 0)
+                .setSql("fans_count = fans_count - 1"));
+    }
+}
+```
+
+### 场景 4：双端编辑草稿 / 后台改配置（跨分钟防旧页面覆盖）
+
+- **为什么用乐观锁不用 `FOR UPDATE`**：用户编辑草稿可能长达几分钟，绝对不能开着数据库事务占锁；把 `version` 随详情一起返给前端，提交时带回 `oldVersion` 做条件更新。期间若另一端已保存（`version` 已 +1），本次更新 `rows == 0`，优雅提示刷新即可。
+
+```java
+// 提交编辑时携带页面加载时的 oldVersion
+int rows = draftMapper.update(new Draft(), new LambdaUpdateWrapper<Draft>()
+        .eq(Draft::getId, draftId)
+        .eq(Draft::getVersion, oldVersion)
+        .set(Draft::getContent, newContent)
+        .setSql("version = version + 1"));
+if (rows == 0) {
+    throw new BusinessException("内容已在其他设备更新，请刷新后重试");
+}
+```
+
+### 场景 5：钱包转账 / 打赏（高冲突多行计算 + 固定顺序 0 死锁）
+
+- **为什么必须 `FOR UPDATE` 且要排序**：转账需要先把最新余额读进 Java 校验（含手续费/限额/流水等复杂逻辑），单条 SQL 装不下；用 `FOR UPDATE` 按主键锁**已存在的钱包行**（退化为纯记录锁，不锁空隙，也不怕中途被改或产生幻读）。
+- **防死锁关键**：A 转给 B 和 B 转给 A 同时发生时，若各自先锁自己再锁对方必成环死锁；**统一按 `min(id) → max(id)` 排序加锁**，数学上永不成环。
+
+```java
+@Transactional(rollbackFor = Exception.class)
+public void transfer(Long fromId, Long toId, BigDecimal amount) {
+    // 1. 固定按主键从小到大加锁（砍死成环条件 -> 0 死锁）
+    Long firstId = Math.min(fromId, toId);
+    Long secondId = Math.max(fromId, toId);
+    Account a1 = accountMapper.selectByIdForUpdate(firstId);
+    Account a2 = accountMapper.selectByIdForUpdate(secondId);
+
+    Account from = fromId.equals(firstId) ? a1 : a2;
+    if (from.getBalance().compareTo(amount) < 0) {
+        throw new BusinessException("余额不足");
+    }
+
+    // 2. 事务内只做纯 DB 操作，绝不调外部耗时 HTTP 接口
+    accountMapper.addBalance(fromId, amount.negate());
+    accountMapper.addBalance(toId, amount);
+    ledgerMapper.insert(TransferLedger.of(fromId, toId, amount));
+}
 ```
 
 ```sql
--- 2. 乐观锁：双端草稿编辑防覆盖
-UPDATE tb_draft
-SET content = #{content}, version = version + 1
-WHERE id = #{id} AND version = #{oldVersion};
+-- 对应 Mapper XML（主键命中退化为纯记录锁，不锁空隙）
+SELECT id, balance FROM tb_account WHERE id = #{id} FOR UPDATE;
 ```
 
-```java
-// 3. 多行 FOR UPDATE：按主键从小到大固定顺序加锁，0 死锁
-@Transactional(rollbackFor = Exception.class)
-public void transfer(Long fromId, Long toId, BigDecimal amount) {
-    Long first = Math.min(fromId, toId);
-    Long second = Math.max(fromId, toId);
-    accountMapper.selectByIdForUpdate(first);
-    accountMapper.selectByIdForUpdate(second);
-    // 校验余额后执行扣款与入账 UPDATE
-}
-```
+### 场景 6：两大高频踩坑反例（避开死锁与锁表）
 
 ```java
-// 4. 新增防重：UNIQUE KEY + INSERT IGNORE（替代 FOR UPDATE）
-int inserted = followMapper.insertIgnore(me, targetId);
-if (inserted > 0) {
-    userMapper.incrementFansCount(targetId);
-}
+// ❌ 反例 1：事务里对「不存在的行」FOR UPDATE + INSERT -> 高并发瞬间死锁！
+// Follow f = followMapper.selectForUpdate(me, targetId); // 未命中 -> 双方都拿到兼容间隙锁
+// if (f == null) followMapper.insert(...);               // 双方 INSERT 撞对方封条 -> 死锁
+// ✅ 改法：见场景 3，直接 UNIQUE KEY + INSERT IGNORE
+
+// ❌ 反例 2：WHERE 没走索引的 UPDATE / DELETE，或在事务里调耗时 HTTP
+// UPDATE tb_order SET status = 2 WHERE remark = 'test';  // remark 无索引 -> RR 锁全表行+缝，堵死所有 INSERT！
+// ✅ 改法：WHERE 必须命中索引（优先主键/唯一索引）；外部 HTTP 调用移到 @Transactional 之外
 ```

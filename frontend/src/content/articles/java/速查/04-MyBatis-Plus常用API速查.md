@@ -50,6 +50,15 @@ flowchart LR
 | 删除 | `deleteBatchIds(ids)` | `int`（实际删除行数） | 空集合入参前先判空 |
 | 删除 | `delete(wrapper)` | `int`（实际删除行数） | 业务用 `deleted > 0` 防重复扣计数 |
 
+### 返回值接收与拆壳：`T` vs `List<T>`
+
+> 即使 `.select()` 只查 1 列，`selectOne` / `selectList` **仍返回实体外壳**（未查列全为 `null`），不会直接返回 `Long` 或 `List<Long>`。
+
+| 方法 | 接收类型 | 取出单字段写法 | 必看细节 |
+| :--- | :--- | :--- | :--- |
+| `selectOne(w)` | 实体 `Topic`（无结果为 `null`） | 判空后直接 `topic.getId()` | 查询列无唯一索引时补 `.last("LIMIT 1")` 或 `selectOne(w, false)` 防多行报错 |
+| `selectList(w)` | `List<NoteTopic>`（无结果为 `[]`） | 直接链 `.stream().map(NoteTopic::getTopicId).toList()` 拆壳成 `List<Long>` | 绝不返回 `null`，可直接接 `.stream()` |
+
 ## LambdaQueryWrapper 常用条件速查
 
 适用场景：**单表查询（`selectList`/`selectOne`/`selectCount`）和条件删除（`delete`）**。

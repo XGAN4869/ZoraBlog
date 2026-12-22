@@ -52,9 +52,6 @@ export function ArticlePage() {
         >
           <article className="reading-content">
             <div className="article-meta">
-              <span className="category-label">
-                {article.track ? `${article.category} · ${article.track}` : article.category}
-              </span>
               <span>
                 {article.date} · {article.readTime} 分钟阅读
               </span>

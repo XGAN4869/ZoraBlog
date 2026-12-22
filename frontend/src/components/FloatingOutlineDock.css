@@ -46,7 +46,7 @@
 .outline-dino-dock.is-open .outline-dino-tab,
 .outline-dino-tab:hover {
   opacity: 1;
-  border-color: color-mix(in srgb, #c3b0f0 42%, var(--border));
+  border-color: color-mix(in srgb, #3b82f6 42%, var(--border));
   background: color-mix(in srgb, var(--background) 24%, transparent);
   box-shadow: none;
 }
@@ -83,9 +83,17 @@
   height: 100%;
   transform-origin: top center;
   border-radius: inherit;
-  background: linear-gradient(180deg, #8ebaff 0%, #c3b0f0 52%, #f2a164 100%);
-  opacity: 0.78;
-  transition: transform 0.18s ease-out;
+  background: linear-gradient(180deg, #22d3ee 0%, #3b82f6 52%, #6366f1 100%);
+  filter: grayscale(1);
+  opacity: 0.45;
+  transition: transform 0.18s ease-out, filter 0.25s ease, opacity 0.25s ease;
+}
+
+.outline-dino-dock.is-open .outline-dino-progress-fill,
+.outline-dino-tab:hover .outline-dino-progress-fill,
+.outline-dino-tab:active .outline-dino-progress-fill {
+  filter: grayscale(0);
+  opacity: 0.85;
 }
 
 .dino-bookmark-svg {
@@ -93,6 +101,17 @@
   height: 22px;
   display: block;
   overflow: visible;
+  filter: grayscale(1);
+  opacity: 0.72;
+  transition: filter 0.25s ease, opacity 0.25s ease;
+}
+
+.outline-dino-dock.is-open .dino-bookmark-svg,
+.outline-dino-tab:hover .dino-bookmark-svg,
+.outline-dino-tab:focus-visible .dino-bookmark-svg,
+.outline-dino-tab:active .dino-bookmark-svg {
+  filter: grayscale(0);
+  opacity: 1;
 }
 
 /* Subtle floating outline card right next to the bookmark tab */
@@ -171,7 +190,7 @@
 
 .outline-dino-pin.active {
   color: var(--foreground);
-  background: color-mix(in srgb, #c3b0f0 16%, transparent);
+  background: color-mix(in srgb, #3b82f6 14%, transparent);
 }
 
 .outline-dino-list {
@@ -209,11 +228,11 @@
 .outline-dino-item[aria-current="location"] {
   color: var(--foreground);
   font-weight: 600;
-  background: color-mix(in srgb, #c3b0f0 10%, var(--secondary));
+  background: color-mix(in srgb, #3b82f6 8%, var(--secondary));
 }
 
 .dark .outline-dino-item[aria-current="location"] {
-  background: color-mix(in srgb, #c3b0f0 14%, transparent);
+  background: color-mix(in srgb, #38bdf8 12%, transparent);
 }
 
 .outline-dino-active-bar {
@@ -223,7 +242,7 @@
   bottom: 7px;
   width: 2.5px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #8ebaff 0%, #c3b0f0 52%, #f2a164 100%);
+  background: linear-gradient(180deg, #22d3ee 0%, #3b82f6 52%, #6366f1 100%);
   opacity: 0.85;
 }
 

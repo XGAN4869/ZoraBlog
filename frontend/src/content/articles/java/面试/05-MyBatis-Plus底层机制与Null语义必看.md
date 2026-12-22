@@ -73,3 +73,15 @@ MyBatis-Plus 只是在 MyBatis 执行前增加了一层 **SQL 生成期增强**�
 
 - **线上后果**：白名单 `in` 跳过条件后，`WHERE` 约束消失，轻则把整张表加载进内存引发 OOM / 慢查询，重则导致**未授权数据全量泄露**（如查「当前用户有权限的文档 ID 列表」为空时返回了所有人的文档）。
 - **统一规范**：`notIn` 判空用 `condition` 跳过；凡是白名单 `in`（含 `LambdaQueryWrapper.in`、`selectBatchIds`、XML `<foreach>` 拼 `IN`），必须在查库前**提前短路 `return List.of()`**，既守住空集语义，又省一次无效 DB IO。
+
+## 7. 为什么 `.select(单字段)` 仍返回实体，以及 `selectOne` vs `selectList` 的拆壳差异？
+
+很多人写完 `.select(Topic::getId)` 容易误以为会直接拿到 `Long` 或 `List<Long>`，其实 **MP 只裁剪了 SQL 的 `SELECT` 列，并没有改变 `BaseMapper<T>` 绑定的实体映射类型 `T`**——框架仍会实例化实体对象 `T`，把查出的单列塞进去，其余未查字段保持 Java 默认值 `null`。
+
+明白了“永远先返回实体外壳”，再对比单条与多条查询，两者本质上是完全同款的套路，只差**拆不拆集合外壳**：
+
+| 对比项 | `selectOne`（查 1 条） | `selectList`（查多条） |
+| :--- | :--- | :--- |
+| **MP 返回值** | 单个实体 `T`（无结果返回 `null`） | 实体列表 `List<T>`（无结果返回空集合 `[]`，绝不为 `null`） |
+| **怎么取出单字段** | 判 `null` 后直接 `topic.getId()` | `List<T>` 不能直接调 getter，需接 `.stream().map(Entity::getXxx).toList()` 挨个拆壳（把中间变量 `list` 省掉写在一句里） |
+| **线上边界坑** | 要求最多命中 1 行，命中多行直接抛 `TooManyResultsException`；若过滤列无唯一索引，习惯补 `.last("LIMIT 1")` 或改 `selectOne(w, false)` 兜底 | 拆出 ID 列表后如果继续走白名单 `.in()`，必须先 `if (ids.isEmpty()) return List.of();` 短路 |
