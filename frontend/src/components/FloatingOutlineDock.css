@@ -21,14 +21,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
+  border: 1px solid var(--border);
   border-right: 0;
   border-radius: 14px 0 0 14px;
-  background: color-mix(in srgb, var(--card) 82%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: -2px 4px 12px rgba(15, 23, 42, 0.05);
-  opacity: 0.72;
+  background: transparent;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: none;
+  opacity: 0.78;
   cursor: pointer;
   transition:
     opacity 0.2s ease,
@@ -38,22 +38,23 @@
 }
 
 .dark .outline-dino-tab {
-  background: color-mix(in srgb, var(--card) 78%, transparent);
-  box-shadow: -4px 6px 16px rgba(0, 0, 0, 0.26);
-  opacity: 0.76;
+  background: transparent;
+  box-shadow: none;
+  opacity: 0.82;
 }
 
 .outline-dino-dock.is-open .outline-dino-tab,
 .outline-dino-tab:hover {
   opacity: 1;
   border-color: color-mix(in srgb, #c3b0f0 42%, var(--border));
-  background: color-mix(in srgb, var(--card) 96%, transparent);
-  box-shadow: -3px 6px 16px rgba(15, 23, 42, 0.08);
+  background: color-mix(in srgb, var(--background) 24%, transparent);
+  box-shadow: none;
 }
 
 .dark .outline-dino-dock.is-open .outline-dino-tab,
 .dark .outline-dino-tab:hover {
-  box-shadow: -4px 8px 20px rgba(0, 0, 0, 0.36);
+  background: color-mix(in srgb, var(--background) 24%, transparent);
+  box-shadow: none;
 }
 
 .outline-dino-dock.is-open .outline-dino-tab::before {
@@ -103,21 +104,21 @@
   display: flex;
   flex-direction: column;
   border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--border) 92%, transparent);
-  background: color-mix(in srgb, var(--card) 94%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--background) 52%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   box-shadow:
-    0 10px 28px rgba(15, 23, 42, 0.08),
-    0 2px 8px rgba(15, 23, 42, 0.04);
+    0 10px 28px rgba(15, 23, 42, 0.06),
+    0 2px 8px rgba(15, 23, 42, 0.03);
   overflow: hidden;
   transform-origin: right center;
 }
 
 .dark .outline-dino-card {
-  background: color-mix(in srgb, var(--card) 90%, transparent);
+  background: color-mix(in srgb, var(--background) 56%, transparent);
   box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.38),
+    0 14px 36px rgba(0, 0, 0, 0.32),
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
