@@ -1,5 +1,49 @@
 # MySQL 常用语句、函数与迁移速查
 
+## DDL / DML / DQL 常用语句速查
+
+一句话分清：**DDL 管表结构（Schema），DML 管表里的数据行（Rows），DQL 管查询**。
+
+| 分类 | 全称 | 操作对象 | 高频命令 | 典型场景 |
+| :--- | :--- | :--- | :--- | :--- |
+| **DDL** | Data Definition Language（数据定义） | 数据库、表、字段、索引 | `CREATE` / `ALTER` / `DROP` / `TRUNCATE` | 建表、加改删字段、删表、清空整表 |
+| **DML** | Data Manipulation Language（数据操作） | 表中的业务数据行 | `INSERT` / `UPDATE` / `DELETE` | 注册写入、改资料、删记录 |
+| **DQL** | Data Query Language（数据查询） | 查询结果集（广义归入 DML） | `SELECT` | 点查、列表、分页、聚合统计 |
+
+### 高频建表与 CRUD 最小模板
+
+```sql
+-- 1. DDL：建表（主键 + 自增 + 非空 + 默认时间）
+CREATE TABLE users (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    username VARCHAR(50) NOT NULL,
+    phone VARCHAR(20),
+    email VARCHAR(100),
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. DDL：改表（新增列：存量行默认补 NULL；删列/改列见下方 ALTER 速查）
+ALTER TABLE users ADD COLUMN avatar VARCHAR(255);
+ALTER TABLE users MODIFY COLUMN username VARCHAR(100) NOT NULL;
+ALTER TABLE users DROP COLUMN email;
+
+-- 3. DML：新增 / 修改 / 删除（UPDATE & DELETE 必须带 WHERE！且禁止拼接用户输入防 SQL 注入）
+INSERT INTO users (username, phone, email) VALUES ('张三', '13800000001', 'a@example.com');
+UPDATE users SET phone = '13900000001' WHERE id = 1;
+DELETE FROM users WHERE id = 1;
+
+-- 4. DQL：指定列 + 倒序分页
+SELECT id, username, phone FROM users ORDER BY id DESC LIMIT 10 OFFSET 0;
+```
+
+### `DELETE` vs `TRUNCATE` vs `DROP` 速查
+
+| 命令 | 归属 | 删除范围 | 支持 `WHERE` | 事务回滚 | 自增 ID |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `DELETE` | **DML** | 按条件删数据行，保留表结构 | ✅ 支持 | ✅ 可回滚 | 不重置 |
+| `TRUNCATE` | **DDL** | 清空整表数据，保留表结构 | ❌ 不支持 | ❌ 隐式提交不可回滚 | 重置为 1 |
+| `DROP` | **DDL** | 连表结构与数据一起销毁 | ❌ 不支持 | ❌ 隐式提交不可回滚 | 表已不存在 |
+
 ## SQL 8 步执行顺序
 
 ```mermaid
