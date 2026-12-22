@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Pin, PinOff } from "lucide-react";
 import type { Article } from "@/data/articles";
@@ -178,7 +179,7 @@ export function FloatingOutlineDock({ article }: { article: Article }) {
     }
   };
 
-  return (
+  return createPortal(
     <aside
       ref={dockRef}
       className={`outline-dino-dock${isOpen ? " is-open" : ""}${pinned ? " is-pinned" : ""}`}
@@ -194,13 +195,13 @@ export function FloatingOutlineDock({ article }: { article: Article }) {
             initial={
               reducedMotion
                 ? { opacity: 1 }
-                : { opacity: 0, x: 10, scale: 0.985 }
+                : { opacity: 0, x: 10 }
             }
-            animate={{ opacity: 1, x: 0, scale: 1 }}
+            animate={{ opacity: 1, x: 0 }}
             exit={
               reducedMotion
                 ? { opacity: 0 }
-                : { opacity: 0, x: 8, scale: 0.985 }
+                : { opacity: 0, x: 8 }
             }
             transition={{
               duration: reducedMotion ? 0 : 0.18,
@@ -280,6 +281,7 @@ export function FloatingOutlineDock({ article }: { article: Article }) {
         </span>
         <ZoraDinoHeadSvg active={isOpen} />
       </button>
-    </aside>
+    </aside>,
+    document.body,
   );
 }
