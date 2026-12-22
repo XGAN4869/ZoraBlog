@@ -125,18 +125,39 @@ public void doWithForUpdate(Long id) {
 ```
 
 ```java
+// ① 新增（点赞 / 关注）：靠 UNIQUE KEY + INSERT IGNORE 天然防重
 @Transactional(rollbackFor = Exception.class)
 public void createIdempotent(Long userId, Long targetId) {
-    // 1. 靠唯一索引防重；新增用 insertIgnore，取消用 delete
-    int affected = relationMapper.insertIgnore(userId, targetId);
-    // 2. 只有真正插进去/删掉的那一次，才联动主表计数
-    if (affected > 0) {
+    int inserted = relationMapper.insertIgnore(userId, targetId);
+    if (inserted > 0) {
         mainMapper.update(new Main(), new LambdaUpdateWrapper<Main>()
                 .eq(Main::getId, targetId)
                 .setSql("count = count + 1"));
     }
 }
+
+// ② 删除（取消点赞 / 取消关注）：不需恢复时首选物理 delete + 返回值 > 0 保幂等
+@Transactional(rollbackFor = Exception.class)
+public void removeIdempotent(Long userId, Long targetId) {
+    int deleted = relationMapper.delete(new LambdaQueryWrapper<Relation>()
+            .eq(Relation::getUserId, userId)
+            .eq(Relation::getTargetId, targetId));
+    if (deleted > 0) {
+        mainMapper.update(new Main(), new LambdaUpdateWrapper<Main>()
+                .eq(Main::getId, targetId)
+                .gt(Main::getCount, 0)
+                .setSql("count = count - 1"));
+    }
+}
+
+// ③ 若业务需要「留痕 / 恢复」：改用普通 status 字段翻状态（绝不加 @TableLogic）
+// int rows = relationMapper.update(null, new LambdaUpdateWrapper<Relation>()
+//         .eq(Relation::getUserId, userId).eq(Relation::getTargetId, targetId)
+//         .eq(Relation::getStatus, 1).set(Relation::getStatus, 0));
+// if (rows > 0) { /* 主表 count - 1 */ }
 ```
+
+> **红线提醒**：带 `UNIQUE KEY(user_id, target_id)` 的关系表**绝不能直接加 `@TableLogic`**——逻辑删除后行仍占着唯一索引坑位，用户再次点赞执行 `INSERT IGNORE` 会撞唯一键返回 `0`，导致**永远再也赞不上**。
 
 ## 6 大高频场景代码模板
 

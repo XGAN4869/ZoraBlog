@@ -85,3 +85,17 @@ MyBatis-Plus 只是在 MyBatis 执行前增加了一层 **SQL 生成期增强**�
 | **MP 返回值** | 单个实体 `T`（无结果返回 `null`） | 实体列表 `List<T>`（无结果返回空集合 `[]`，绝不为 `null`） |
 | **怎么取出单字段** | 判 `null` 后直接 `topic.getId()` | `List<T>` 不能直接调 getter，需接 `.stream().map(Entity::getXxx).toList()` 挨个拆壳（把中间变量 `list` 省掉写在一句里） |
 | **线上边界坑** | 要求最多命中 1 行，命中多行直接抛 `TooManyResultsException`；若过滤列无唯一索引，习惯补 `.last("LIMIT 1")` 或改 `selectOne(w, false)` 兜底 | 拆出 ID 列表后如果继续走白名单 `.in()`，必须先 `if (ids.isEmpty()) return List.of();` 短路 |
+
+## 8. 关系表取消点赞用物理删除还是 `@TableLogic`？（`@TableLogic + UNIQUE KEY` 经典坑）
+
+对于点赞、收藏、关注这类「开关型关系表」（表上带 `UNIQUE KEY(note_id, user_id)`）：
+
+- **高危反例：`@TableLogic` + `UNIQUE KEY` 直接冲突**
+  - `@TableLogic` 下调用 `delete(...)` 只是把该行改成 `deleted = 1`，**记录仍留在表里并占着唯一索引坑位**。
+  - 用户再次点赞走 `INSERT IGNORE` 时，会直接撞上唯一索引返回 `0`，导致**取消后永远再也赞不上**。
+
+| 业务诉求 | 推荐方案 | 幂等与并发保障 |
+| :--- | :--- | :--- |
+| **不需要恢复（绝大多数点赞/关注/收藏）** | **物理 `delete(LambdaQueryWrapper)`** | 删完释放唯一键，反复“赞 → 取消 → 再赞”永远干净；靠 `deleted > 0` 再扣计数保幂等 |
+| **需要恢复 / 保留首次点赞时间** | 加普通业务字段 `status`（`1=已赞 / 0=已取消`），**不加 `@TableLogic`** | 取消走 `WHERE ... AND status = 1` 改 `0`，恢复走 `WHERE ... AND status = 0` 改 `1`（靠 `rows > 0` 保幂等） |
+| **大厂推荐算法需完整历史轨迹** | **状态表 + 行为流水表拆分** | 关系表继续物理增删保主链路性能，每次行为额外写无唯一键的流水表 / MQ / 埋点 |
