@@ -55,6 +55,7 @@ flowchart LR
 适用场景：**单表查询（`selectList`/`selectOne`/`selectCount`）和条件删除（`delete`）**。
 
 > **参数约定**：`col` = 列方法引用（`User::getId`）；`val` = 条件值；`cond` = `boolean` 开关（所有条件方法均支持放第 1 参，`false` 跳过）；`w` = 框架传入的**子 Wrapper**（`Consumer<LambdaQueryWrapper<T>>`，不是循环，只跑一次用来拼括号内的子条件）。
+> **链式顺序自由**：`.select()` / `.eq()` / `.in()` / `.orderByDesc()` 调用先后不影响最终 SQL 组装；无 `DISTINCT` 时 `ORDER BY` 列也不必出现在 `.select()` 中。
 
 | 分类 | 方法与参数 | 生成 SQL | 参数说明与坑点 |
 | :--- | :--- | :--- | :--- |
@@ -74,7 +75,7 @@ flowchart LR
 | `notIn`（黑名单过滤） | 无条件 → 查全表（没人被拉黑，✅ 语义正确） | `.notIn(!blockIds.isEmpty(), User::getId, blockIds)` |
 | `in`（白名单查询） | 无条件 → **查出全表！**（本应返回空，❌ 经典大坑） | 提前短路：`if (ids == null \|\| ids.isEmpty()) return List.of();` |
 
-> **一句话记住**：`notIn` 判空用 `cond` 跳过；`in` 判空必须**提前 `return` 空集合**（避免全表泄露，也省一次无效查库）。
+> **一句话记住**：`notIn` 判空用 `cond` 跳过；`in` 判空必须**提前 `return` 空集合**（避免全表泄露，也省一次无效查库）。另外，多步抽 ID + `in` 只适合**小集合回表**（如单篇笔记的几个话题）；大基数跨表筛选排序分页（如热门话题下的笔记流）应改用手写 XML `JOIN` + `LIMIT`。
 
 ## LambdaUpdateWrapper 常用方法速查
 
@@ -139,7 +140,7 @@ WHERE  [槽位2：改哪几行]   -- 参数2 wrapper(条件)
 ## 常用代码模板
 
 ```java
-// 1. LambdaQueryWrapper：单表条件查询 + 动态开关 + 游标括号 + 指定列
+// 1. 单表条件查询（指定列 + notIn 黑名单动态开关 + 游标括号）
 List<User> users = userMapper.selectList(new LambdaQueryWrapper<User>()
         .select(User::getId, User::getNickname, User::getFansCount)
         .eq(User::getStatus, 1)
@@ -150,32 +151,11 @@ List<User> users = userMapper.selectList(new LambdaQueryWrapper<User>()
         .orderByDesc(User::getCreateTime, User::getId)
         .last("LIMIT " + (size + 1)));
 
-// 2. LambdaUpdateWrapper：原子扣减计数（首参传 new User() 保证触发 updateTime 自动填充）
-int updated = userMapper.update(new User(), new LambdaUpdateWrapper<User>()
-        .eq(User::getId, userId)
-        .gt(User::getFansCount, 0)
-        .setSql("fans_count = fans_count - 1"));
-
-// 3. 同一语句出现 3 个 null（首参不传实体 + .set 清空列，如撤销注销）
-userMapper.update(null, new LambdaUpdateWrapper<User>()
-        .eq(User::getId, me)
-        .eq(User::getStatus, STATUS_CANCELLING)
-        .set(User::getStatus, STATUS_NORMAL)
-        .set(User::getCancelApplyTime, null)
-        .set(User::getCancelEffectiveTime, null));
-
-// 4. 查字段为空用 isNull，不要写 .eq(Col, null)
+// 2. 查字段为空用 isNull（不要写 .eq(Col, null)）
 List<User> list = userMapper.selectList(new LambdaQueryWrapper<User>()
         .isNull(User::getCancelApplyTime));
 
-// 5. IService 链式写法（适合 ServiceImpl 内直接用）
-boolean ok = this.lambdaUpdate()
-        .eq(User::getId, userId)
-        .gt(User::getFansCount, 0)
-        .setSql("fans_count = fans_count - 1")
-        .update(new User());
-
-// 6. 只查单字段 + Stream 抽取（.select 仍返回实体，接 map 才拿到字段集合）
+// 3. 只查单字段 + Stream 抽取（.select 仍返回实体，接 map 才拿到字段集合）
 // ① 只用 .select -> List<NoteTopic>（未查列均为 null）
 List<NoteTopic> rows = noteTopicMapper.selectList(new LambdaQueryWrapper<NoteTopic>()
         .select(NoteTopic::getTopicId)
@@ -192,10 +172,32 @@ List<Long> topicIds = rows.stream()
         .toList();
 // mock: [3, 5, 8]
 
-// 7. 白名单 in 判空：必须提前短路返回（❌ 绝不能写 .in(!topicIds.isEmpty(), ...)）
+// 4. 白名单 in 小集合回表：必须先判空短路（❌ 绝不能写 .in(!topicIds.isEmpty(), ...)）
 if (topicIds == null || topicIds.isEmpty()) {
     return List.of(); // 避免跳过条件查出全表，顺带省一次无效查库
 }
-List<Topic> topics = topicMapper.selectList(
-        new LambdaQueryWrapper<Topic>().in(Topic::getId, topicIds));
+List<Topic> topics = topicMapper.selectList(new LambdaQueryWrapper<Topic>()
+        .select(Topic::getId, Topic::getName)
+        .in(Topic::getId, topicIds));
+
+// 5. LambdaUpdateWrapper：原子扣减计数（首参传 new User() 触发 updateTime 自动填充）
+int updated = userMapper.update(new User(), new LambdaUpdateWrapper<User>()
+        .eq(User::getId, userId)
+        .gt(User::getFansCount, 0)
+        .setSql("fans_count = fans_count - 1"));
+
+// 6. 同一语句出现 3 个 null（首参不传实体 + .set 主动清空列，如撤销注销）
+userMapper.update(null, new LambdaUpdateWrapper<User>()
+        .eq(User::getId, me)
+        .eq(User::getStatus, STATUS_CANCELLING)
+        .set(User::getStatus, STATUS_NORMAL)
+        .set(User::getCancelApplyTime, null)
+        .set(User::getCancelEffectiveTime, null));
+
+// 7. IService 链式写法（适合 ServiceImpl 内直接用）
+boolean ok = this.lambdaUpdate()
+        .eq(User::getId, userId)
+        .gt(User::getFansCount, 0)
+        .setSql("fans_count = fans_count - 1")
+        .update(new User());
 ```
