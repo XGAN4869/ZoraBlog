@@ -8,9 +8,9 @@
       <stop offset="1" stop-color="#8ebaff"/>
     </linearGradient>
   </defs>
-  <g stroke="url(#zora-gradient)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 292 623 H 450 Q 459 623 454 632 L 278 936 Q 272 946 283 946 H 527 Q 535 946 535 938 V 424 Q 535 416 543 416 H 681 C 790 416 870 473 870 563 C 870 628 838 677 774 704 Q 765 708 769 719 L 849 936 Q 853 946 842 946 H 603"/>
-    <rect x="624" y="486" width="105" height="171" rx="50"/>
-    <path d="M 800 354 L 961 286 L 883 438 Z"/>
+  <g stroke="url(#zora-gradient)" stroke-width="35" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 296 623 H 424 Q 462 623 443 655 L 296 909 Q 276 946 318 946 H 497 Q 535 946 535 908 V 454 Q 535 416 573 416 H 681 C 792 416 870 474 870 564 C 870 628 840 676 786 700 Q 758 712 770 742 L 838 908 Q 854 946 814 946 H 606"/>
+    <rect x="624" y="486" width="105" height="171" rx="52.5"/>
+    <path d="M 824 344 L 937 296 Q 961 286 949 309 L 895 415 Q 883 438 865 420 L 818 372 Q 800 354 824 344 Z"/>
   </g>
 </svg>
