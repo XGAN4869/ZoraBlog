@@ -59,6 +59,8 @@ export function FloatingOutlineDock({ article }: { article: Article }) {
   const dockRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const clickLockedRef = useRef(false);
+  const clickLockTimerRef = useRef<number | null>(null);
 
   const sections = article.sections;
   const isOpen = hovered || pinned;
@@ -70,8 +72,10 @@ export function FloatingOutlineDock({ article }: { article: Article }) {
     const update = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        if (clickLockedRef.current) return;
         const header = document.querySelector(".site-header");
-        const offset = (header ? header.getBoundingClientRect().bottom : 72) + 26;
+        // Cushion past both scroll-margin-top (nav + 24px) and Windows fractional DPI rounding
+        const offset = (header ? header.getBoundingClientRect().bottom : 72) + 56;
         let current = 0;
         sections.forEach((_, index) => {
           const heading = document.getElementById(`section-${index}`);
@@ -79,6 +83,9 @@ export function FloatingOutlineDock({ article }: { article: Article }) {
             current = index;
           }
         });
+        if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) {
+          current = sections.length - 1;
+        }
         setActive(current);
       });
     };
@@ -125,6 +132,7 @@ export function FloatingOutlineDock({ article }: { article: Article }) {
   useEffect(() => {
     return () => {
       if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+      if (clickLockTimerRef.current !== null) window.clearTimeout(clickLockTimerRef.current);
     };
   }, []);
 
@@ -152,6 +160,12 @@ export function FloatingOutlineDock({ article }: { article: Article }) {
   const handleNavigate = (event: React.MouseEvent<HTMLAnchorElement>, index: number) => {
     event.preventDefault();
     const id = `section-${index}`;
+    clickLockedRef.current = true;
+    if (clickLockTimerRef.current !== null) window.clearTimeout(clickLockTimerRef.current);
+    clickLockTimerRef.current = window.setTimeout(() => {
+      clickLockedRef.current = false;
+      clickLockTimerRef.current = null;
+    }, 650);
     setActive(index);
     window.history.replaceState(null, "", `#${id}`);
     document.getElementById(id)?.scrollIntoView({
