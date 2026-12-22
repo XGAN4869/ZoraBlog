@@ -31,24 +31,24 @@ flowchart LR
 
 ## BaseMapper 常用方法与返回值速查
 
-| 分类 | 方法 | 返回值 | 适用场景 / 空值与坑点 |
+| 分类 | 方法 | 返回值（有结果 / 无结果） | 适用场景与坑点 |
 | :--- | :--- | :--- | :--- |
-| 查单条 | `selectById(id)` | `T` | 按主键点查，无结果返回 `null` |
-| 查单条 | `selectOne(wrapper)` | `T` | 条件查唯一一条，无结果返回 `null`，**命中多行默认抛异常**（`selectOne(w, false)` 遇多行取首条） |
-| 查列表 | `selectBatchIds(ids)` | `List<T>` | 按主键批量回表，无结果返回空 `List`；**空集合入参前先判空** |
-| 查列表 | `selectList(wrapper)` | `List<T>` | 条件查列表，无结果返回空 `List`（不为 `null`） |
-| 查分页 | `selectPage(page, wrapper)` | `IPage<T>` | 分页查（含 `getRecords()` / `getTotal()`），需配置分页拦截器 |
-| 查统计 | `selectCount(wrapper)` | `Long` | 查总数 / 判重，无记录返回 `0L` |
-| 判存在 | `exists(wrapper)` | `boolean` | 仅判断是否存在，存在 `true` / 不存在 `false` |
-| 查投影 | `selectMaps(wrapper)` | `List<Map<String, Object>>` | 返回「列名 → 值」的列表（**不是按 ID 索引的 Map**） |
-| 查单列 | `selectObjs(wrapper)` | `List<Object>` | 只取每行第 1 列的值（配合 `.select(User::getId)` 取 ID 列表） |
-| 新增 | `insert(entity)` | `int` | 返回影响行数（通常 `1`），自增主键自动回填 `entity.getId()` |
-| 更新 | `updateById(entity)` | `int` | 返回影响行数；按主键更新实体中的**非 `null` 字段**（无法置空） |
-| 更新 | `update(entity, wrapper)` | `int` | 返回影响行数；按条件更新，见下方 `null` 首参对照 |
-| 更新 | `update(wrapper)` | `int` | 返回影响行数；等价 `update(null, wrapper)`，不触发自动填充 |
-| 删除 | `deleteById(id)` / `deleteById(entity)` | `int` | 返回影响行数；配 `@TableLogic` 转逻辑删除，需自动填充 `updateTime` 时传 `entity` |
-| 删除 | `deleteBatchIds(ids)` | `int` | 返回实际删除行数；空集合入参前先判空 |
-| 删除 | `delete(wrapper)` | `int` | 返回实际删除行数；业务用 `deleted > 0` 防重复扣计数 |
+| 查单条 | `selectById(id)` | `T / null` | 按主键点查 |
+| 查单条 | `selectOne(wrapper)` | `T / null` | 条件查唯一一条，**命中多行默认抛异常**（`selectOne(w, false)` 遇多行取首条） |
+| 查列表 | `selectBatchIds(ids)` | `List<T> / []` | 按主键批量回表，**空集合入参前先判空** |
+| 查列表 | `selectList(wrapper)` | `List<T> / []` | 条件查列表，不会返回 `null` |
+| 查分页 | `selectPage(page, wrapper)` | `IPage<T>`（空页 `records=[]`） | 含 `getRecords()` / `getTotal()`，需配置分页拦截器 |
+| 查统计 | `selectCount(wrapper)` | `Long / 0L` | 查总数 / 判重 |
+| 判存在 | `exists(wrapper)` | `boolean`（`true / false`） | 仅判断记录是否存在 |
+| 查投影 | `selectMaps(wrapper)` | `List<Map<String, Object>> / []` | 返回「列名 → 值」的列表（**不是按 ID 索引的 Map**） |
+| 查单列 | `selectObjs(wrapper)` | `List<Object> / []` | 只取每行第 1 列（配合 `.select(User::getId)` 取 ID 列表） |
+| 新增 | `insert(entity)` | `int`（影响行数，常为 `1`） | 自增主键自动回填 `entity.getId()` |
+| 更新 | `updateById(entity)` | `int`（`0` 表示未命中） | 按主键更新实体**非 `null` 字段**（无法置空） |
+| 更新 | `update(entity, wrapper)` | `int`（`0` 表示未命中） | 按条件更新，见下方两槽位对照 |
+| 更新 | `update(wrapper)` | `int`（`0` 表示未命中） | 等价 `update(null, wrapper)`，不触发实体自动填充 |
+| 删除 | `deleteById(id)` / `deleteById(entity)` | `int`（`0` 表示未命中） | 配 `@TableLogic` 转逻辑删除；需自动填充 `updateTime` 时传 `entity` |
+| 删除 | `deleteBatchIds(ids)` | `int`（实际删除行数） | 空集合入参前先判空 |
+| 删除 | `delete(wrapper)` | `int`（实际删除行数） | 业务用 `deleted > 0` 防重复扣计数 |
 
 ## LambdaQueryWrapper 常用条件速查
 
@@ -75,26 +75,53 @@ flowchart LR
 | `.setIncrBy(Col, num)` / `.setDecrBy(Col, num)` | MP 3.5+ 原子自增 / 自减语法糖（等价 `.setSql`） | `.setDecrBy(User::getFansCount, 1)` |
 | 搭配 `WHERE` 条件 | 继承所有 `.eq` / `.gt` / `.and` 等筛选方法 | `.eq(User::getId, id).gt(User::getFansCount, 0)` |
 
-**关键坑：`update(entity, wrapper)` vs `update(null, wrapper)`**：
+**核心心法：把 `update(参数1, 参数2)` 看成拼 SQL 的两个槽位**
 
-| 写法 | 触发 `@TableField(fill)` 自动填充 | 显式置 `NULL` | 支持 `.setSql` 原子加减 |
+```sql
+UPDATE 表名
+SET    [槽位1：改什么值]   -- 参数1 entity(仅非空字段) 或 参数2 wrapper(.set / .setSql)
+WHERE  [槽位2：改哪几行]   -- 参数2 wrapper(条件)
+```
+
+哪个位置传 `null` = **「不用这个参数来供料」**：
+
+| 写法 | `SET` 供料 | `WHERE` 供料 | 实体自动填充 | 实战含义 / 风险 |
+| :--- | :--- | :--- | :--- | :--- |
+| `update(null, wrapper)` | Wrapper（`.set` / `.setSql`） | Wrapper | ❌ 跳过 | **完全无害占位符**；最适合把列改 `NULL` 或只改 1~2 列防误改 |
+| `update(entity, wrapper)` | Entity 非空字段（或 Wrapper） | Wrapper | ✅ 触发 | 避免 Entity 与 Wrapper 重复设同一列 |
+| `update(entity, null)` | Entity 非空字段 | **无业务条件** | ✅ 触发 | ⚠️ **高危全表更新！** 即使 `setId(1L)` 或配了逻辑删除也会改全表未删行 |
+| `update(null, null)` | 无 | 无 | ❌ | 无效 SQL / 报错，无业务价值 |
+| `updateById(entity)` | Entity 非空字段 | 实体主键 `@TableId` | ✅ 触发 | 默认忽略 `null` 属性，**无法把字段改回 `NULL`** |
+
+> **自动填充小坑**：`update(null, wrapper)` 没有实体载体，不会触发 `MetaObjectHandler`；需要填 `update_time` 时，要么把首参换成 `new Note()`，要么补一句 `.set(Note::getUpdateTime, LocalDateTime.now())`（若表列配了 MySQL `ON UPDATE CURRENT_TIMESTAMP`，其他列变动时 DB 层也会兜底刷新）。
+
+## MyBatis-Plus 中的 `null` 速查
+
+| 写法 | 所处位置 | 真实含义 | 对 SQL 的影响 |
 | :--- | :--- | :--- | :--- |
-| `update(entity, wrapper)` | ✅ 触发 | ❌ 忽略 `entity` 中的 `null` | ❌ 仅靠实体不支持 |
-| `update(null, wrapper)` | ❌ **不触发**（需把 `null` 换 `new User()` 或手动 `.set(updateTime)`） | ✅ 支持 | ✅ 支持 |
+| `update(null, wrapper)` | 第 1 参数 | 不传实体对象 | `SET` 由 Wrapper 提供，跳过实体自动填充 |
+| `update(entity, null)` | 第 2 参数 | 不提供条件 | ⚠️ 无 `WHERE` 业务条件，可能全表更新 |
+| `selectList(null)` | 查询参数 | 不加额外条件 | 查全部符合默认条件（如 `deleted = 0`）的记录 |
+| `entity.setXxx(null)` | 实体属性 | 默认更新策略忽略 | `updateById` 不把该列放进 `SET`，原值保留 |
+| `.set(User::getXxx, null)` | Wrapper `.set` | **主动清空列** | 生成 `SET xxx = NULL`（需表列允许 `NULL`） |
+| `.isNull(User::getXxx)` | 查询条件 | 筛选空值行 | 生成 `WHERE xxx IS NULL`（**别写 `.eq(Col, null)`**） |
+| `selectById()` 返回 `null` | 返回值 | 查无此记录 | `selectList` 无结果返回 `[]`，`selectCount` 返回 `0L` |
+| `if (entity == null)` | Java 判断 | 引用为空 | 纯 Java 判空，与 SQL 无关 |
 
 ## IService 链式快捷写法速查
 
 适用场景：**Service 实现类继承了 `ServiceImpl<Mapper, Entity>`，想省略 `new Wrapper` 和 `mapper.xxx(...)`**。
 
-| 链式写法 | 返回值 | 说明 |
+| 链式写法 | 返回值（有结果 / 无结果） | 说明 |
 | :--- | :--- | :--- |
-| `lambdaQuery().eq(...).list()` | `List<T>` | 条件查列表，无结果返回空 `List` |
-| `lambdaQuery().eq(...).one()` / `.oneOpt()` | `T` / `Optional<T>` | 查单条，无结果返回 `null` / `Optional.empty()` |
-| `lambdaQuery().eq(...).count()` | `Long` | 查总数，无记录返回 `0L` |
-| `lambdaQuery().eq(...).exists()` | `boolean` | 判断记录是否存在 |
-| `lambdaQuery().eq(...).page(page)` | `IPage<T>` | 分页查询 |
-| `lambdaUpdate().eq(...).set(...).update()` | `boolean` | 影响行数 `> 0` 返回 `true`；需自动填充传 `.update(new User())` |
-| `lambdaUpdate().eq(...).remove()` | `boolean` | 条件删除，影响行数 `> 0` 返回 `true` |
+| `lambdaQuery().eq(...).list()` | `List<T> / []` | 条件查列表 |
+| `lambdaQuery().eq(...).one()` | `T / null` | 查单条，命中多行默认抛异常 |
+| `lambdaQuery().eq(...).oneOpt()` | `Optional<T> / Optional.empty()` | 查单条，方便链式判空 |
+| `lambdaQuery().eq(...).count()` | `Long / 0L` | 查总数 |
+| `lambdaQuery().eq(...).exists()` | `boolean`（`true / false`） | 判断记录是否存在 |
+| `lambdaQuery().eq(...).page(page)` | `IPage<T>`（空页 `records=[]`） | 分页查询 |
+| `lambdaUpdate().eq(...).set(...).update()` | `boolean`（`true / false`） | 影响行数 `> 0` 为 `true`；需自动填充传 `.update(new User())` |
+| `lambdaUpdate().eq(...).remove()` | `boolean`（`true / false`） | 条件删除，影响行数 `> 0` 为 `true` |
 
 ## 常用代码模板
 
@@ -116,12 +143,19 @@ int updated = userMapper.update(new User(), new LambdaUpdateWrapper<User>()
         .gt(User::getFansCount, 0)
         .setSql("fans_count = fans_count - 1"));
 
-// 3. LambdaUpdateWrapper：显式把字段置为 NULL（如解绑微信 openid）
-userMapper.update(new User(), new LambdaUpdateWrapper<User>()
-        .eq(User::getId, userId)
-        .set(User::getOpenid, null));
+// 3. 同一语句出现 3 个 null（首参不传实体 + .set 主动清空数据库列，如撤销注销）
+userMapper.update(null, new LambdaUpdateWrapper<User>()
+        .eq(User::getId, me)
+        .eq(User::getStatus, STATUS_CANCELLING)
+        .set(User::getStatus, STATUS_NORMAL)
+        .set(User::getCancelApplyTime, null)      // SET cancel_apply_time = NULL
+        .set(User::getCancelEffectiveTime, null)); // SET cancel_effective_time = NULL
 
-// 4. IService 链式写法（更简洁，适合 ServiceImpl 内直接用）
+// 4. 查字段为空用 isNull，不要写 .eq(Col, null)
+List<User> list = userMapper.selectList(new LambdaQueryWrapper<User>()
+        .isNull(User::getCancelApplyTime));
+
+// 5. IService 链式写法（更简洁，适合 ServiceImpl 内直接用）
 boolean ok = this.lambdaUpdate()
         .eq(User::getId, userId)
         .gt(User::getFansCount, 0)

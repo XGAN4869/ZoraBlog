@@ -1,0 +1,53 @@
+# MyBatis-Plus 底层机制与 Null 语义必看
+
+面试问 MyBatis-Plus 很少考背 API，常考四个一问就露馅的底层边界：`null` 在不同位置为什么表现相反、自动填充为什么有时失效、方法引用 `::` 怎么反推列名、以及手写 XML 时 MP 注解为什么失效。
+
+## 1. 两槽位供料模型与 `null` 的 5 种语义
+
+理解 `update(entity, wrapper)` 最直观的方式，是把它看成给一条 SQL 的**两个槽位供料**：
+- **槽位 1（`SET` 改什么）**：参数 1 `entity` 只挑**非 `null` 字段**供料；参数 2 `wrapper` 也能通过 `.set()` / `.setSql()` 供料。
+- **槽位 2（`WHERE` 改哪几行）**：只能由参数 2 `wrapper` 供料。
+- **哪个位置传 `null`，就是“不用这个参数供料”**：
+  - `update(null, wrapper)`：首参 `null` 是无害占位符，全交给 `wrapper`。实战经常**故意这么写**有两个核心原因：① **把字段改回数据库 `NULL`**（`entity.setXxx(null)` 默认会被 MP 忽略）；② **只改一两列，写啥改啥最干净，不怕误改实体上其他字段**。
+  - `update(entity, null)`：不给 `WHERE` 供料 → 生成无业务条件的 `UPDATE`（配了逻辑删除也顶多是 `WHERE deleted = 0`），**哪怕设了 `entity.setId(1L)` 照样改全表**；按主键更新必须用 `updateById`。
+
+把范围放大到整个后端，看到 `null` 只需按**位置**定性：
+
+| 出现位置 | 含义 | 典型反例 / 踩坑 |
+| :--- | :--- | :--- |
+| **方法参数**（`update(null, w)` / `selectList(null)`） | 不用该参数供料（不传实体 / 不加额外条件） | `update(entity, null)` 不读 `entity.id`，会导致全表更新 |
+| **Entity 属性**（`user.setXxx(null)`） | 默认策略（`FieldStrategy.NOT_NULL`）**忽略该字段** | `updateById` 传 `null` 保留旧值，除非改 `@TableField(updateStrategy = FieldStrategy.ALWAYS)` |
+| **Wrapper `.set`**（`.set(User::getXxx, null)`） | 显式指令，生成 `SET xxx = NULL` | 数据库列为 `NOT NULL` 时写入 `NULL` 直接报错 |
+| **查询条件**（`.isNull(User::getXxx)`） | 匹配数据库空值，生成 `IS NULL` | 不能写 `.eq(Col, null)`，SQL 中 `= NULL` 恒不为真 |
+| **方法返回值** | 查无记录的空态约定 | `selectById`/`selectOne` 返回 `null`；`selectList` 返回 `[]`；`selectCount` 返回 `0L` |
+
+## 2. 为什么 `update(null, wrapper)` 不触发自动填充，但 `update_time` 仍可能更新？
+
+`MetaObjectHandler#updateFill(MetaObject)` 必须拿到一个**实体对象载体**才能反射写入 `updateTime`。当首参传 `null` 时没有实体载体，Java 层自动填充会直接跳过；但若数据库建表语句配了 `ON UPDATE CURRENT_TIMESTAMP`，MySQL 层会在其他列实际变化且 SQL 未显式覆盖时间时兜底更新。
+
+```mermaid
+flowchart TD
+    CALL["mapper.update(entityOrNull, wrapper)"] --> Q{"首参 entity 是否为 null?"}
+    Q -->|"传入实体 (entity / new User())"| FILL["Java 层 MetaObjectHandler 触发 -> 写入 entity.updateTime"]
+    Q -->|"传入 null"| SKIP["跳过 Java 层实体自动填充"]
+    FILL --> SQL["执行 UPDATE SQL"]
+    SKIP --> SQL
+    SQL --> DB{"表列有 ON UPDATE CURRENT_TIMESTAMP 且其他列有变化?"}
+    DB -->|"是"| DBFILL["MySQL 自动刷新 update_time"]
+    DB -->|"否 (如改值与原值相同或未配)"| NOFILL["update_time 保持不变"]
+```
+
+**面试结论**：两套机制独立运行——不能靠「首参传 `null` 碰巧有 MySQL 兜底」蒙混过关；如果业务依赖 `MetaObjectHandler`（如填充 `updateBy` 操作人或无 MySQL 自动时间触发器），要么首参传 `new User()`，要么在 Wrapper 里显式 `.set(User::getUpdateTime, LocalDateTime.now())`。
+
+## 3. 方法引用 `::` 在 Stream vs LambdaWrapper 的本质差异
+
+同样写 `User::getNickname`，底层做的完全不是一件事：
+- **Stream 中**（`users.stream().map(User::getNickname)`）：**真正调用** getter 方法，取出内存里的字段值。
+- **LambdaWrapper 中**（`.eq(User::getNickname, name)`）：**不执行** getter，而是通过 `SFunction`（继承 `Serializable`）拿到序列化 Lambda 元数据，解析出方法名 `getNickname` → 去掉 `get` 转下划线 → 反推数据库列名 `nickname`，从而在编译期防止列名拼错并支持 IDE 重构。
+
+## 4. 为什么手写 XML 时 `@TableLogic` 等 MP 注解全部失效？
+
+MyBatis-Plus 只是在 MyBatis 执行前增加了一层 **SQL 生成期增强**：
+- `@TableName`、`@TableId`、`@TableField`、`@TableLogic` 只在 MP 解析实体 `TableInfo` 并自动拼装 `BaseMapper` SQL 时起作用。
+- 手写 XML 跳过了 MP 的 SQL 拼装器，直接交给原生 MyBatis 执行，因此 `WHERE` 里必须显式手写 `AND deleted = 0`。
+- **例外边界**：MP 的**执行期拦截器插件**（如分页插件、防全表更新与删除插件、乐观锁拦截器）挂在 MyBatis `Interceptor` 链上，对自定义 XML 同样生效。
