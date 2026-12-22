@@ -80,6 +80,34 @@ if (updated == 0) {
 }
 ```
 
+> **并非唯一解：改已有行也能用 `FOR UPDATE`（MP Lambda 写法）**
+> 真正不能用 `FOR UPDATE` 的只有「新增防重（行不存在）」；改已有行时两者都安全，差别只在开销与提示精度：
+> - **只需成/败结果** → 首选上方**单条条件 `UPDATE`**（1 次 SQL、微秒持锁、无需显式长事务）；
+> - **需要读旧值给精细提示（如“还剩 X 天”）或顺带写流水** → 用 `@Transactional` + `LambdaQueryWrapper.last("FOR UPDATE")`（**漏加 `@Transactional` 锁会立刻失效**）：
+
+```java
+@Transactional(rollbackFor = Exception.class)
+public void updateNicknameWithForUpdate(Long me, String newNickname) {
+    // 主键命中 + FOR UPDATE 退化为纯记录锁，不锁空隙
+    User user = userMapper.selectOne(new LambdaQueryWrapper<User>()
+            .select(User::getId, User::getNicknameChangeableAt)
+            .eq(User::getId, me)
+            .last("FOR UPDATE"));
+    if (user == null) {
+        throw new BusinessException("用户不存在");
+    }
+    LocalDateTime now = LocalDateTime.now();
+    if (user.getNicknameChangeableAt() != null && user.getNicknameChangeableAt().isAfter(now)) {
+        long days = ChronoUnit.DAYS.between(now, user.getNicknameChangeableAt()) + 1;
+        throw new BusinessException("还需等待 " + days + " 天后才可修改昵称");
+    }
+    userMapper.update(new User(), new LambdaUpdateWrapper<User>()
+            .eq(User::getId, me)
+            .set(User::getNickname, newNickname)
+            .set(User::getNicknameChangeableAt, now.plusDays(30)));
+}
+```
+
 ### 场景 3：点赞 / 收藏 / 关注与取消（新增防重 + 防重复改计数）
 
 - **核心分工（别把锁和防重混为一谈）**：**锁（Lock）**解决「并发操作如何协调」，**唯一约束（`UNIQUE`）**解决「哪些重复数据不允许存在」。若表没建 `UNIQUE`（如注册手机号、点赞联合键），就算并发 `INSERT` 加锁排队，照样能插进重复数据。
