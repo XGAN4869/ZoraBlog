@@ -66,6 +66,11 @@ function AnimatedCategoryPanel({
   );
 }
 
+function compactDirectoryTitle(title: string, track?: string): string {
+  if (!track) return title;
+  return title.replace(/(?:速查|必看)$/, "").trim() || title;
+}
+
 function DirectoryTrackFolder({
   group,
   slug,
@@ -123,7 +128,7 @@ function DirectoryTrackFolder({
                     title={article.title}
                     onClick={() => setOpenMobile(false)}
                   >
-                    <span>{article.title}</span>
+                    <span>{compactDirectoryTitle(article.title, group.track)}</span>
                   </SidebarMenuSubButton>
                 </li>
               ))}
@@ -245,7 +250,7 @@ export function ArticleDirectory({ slug }: { slug: string }) {
           <motion.div
             className="overflow-hidden"
             initial={false}
-            animate={{ width: expanded ? 192 : 0, opacity: expanded ? 1 : 0 }}
+            animate={{ width: expanded ? 220 : 0, opacity: expanded ? 1 : 0 }}
             transition={transition}
             inert={!expanded}
             aria-hidden={!expanded}

@@ -22,7 +22,7 @@ export function useDirectoryMotion(open: boolean, isMobile: boolean) {
       return;
     }
     if (!panel) return;
-    const width = open ? 256 : 48;
+    const width = open ? 288 : 48;
 
     // Keep the shadcn panel and document layout on the same animation timeline.
     if (!initialized.current || reducedMotion) {
