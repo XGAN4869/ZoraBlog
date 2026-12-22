@@ -36,6 +36,108 @@ flowchart TD
 | **5. 双端编辑草稿 / 改配置** | **乐观锁 `version`** | 跨分钟旧页面覆盖新保存 | 不长时间占 DB 锁；提交时 `WHERE version = ?` 原子比对，版本不对直接 `rows == 0` 提示刷新 |
 | **6. 钱包转账 / 打赏 / 核销券** | **`@Transactional` + `FOR UPDATE`** | 高冲突多行多表算错余额 | 锁定的是**已存在的唯一主键行**（纯记录锁不锁缝），且全站固定 `min -> max` 顺序加锁，永不成环 |
 
+## 4 套通用骨架模板（照槽填空）
+
+### 模板 1：单条条件 `UPDATE`（首选，防超卖 / 状态机 / 限频）
+
+```text
+LambdaUpdateWrapper
+    ├── 定位条件：修改谁？（主键 / 唯一索引）
+    ├── 业务条件：允许修改吗？（库存 > 0 / 状态匹配 / 时间到期）
+    ├── 修改内容：修改成什么？（.set / .setSql 原子加减）
+    └── 结果判定：rows == 0 表示目标不存在或不满足业务门槛
+```
+
+```java
+// 需触发 MetaObjectHandler 自动填充 updateTime 时首参传 new Entity()，否则传 null 最干净
+int rows = xxxMapper.update(new Entity(),
+    new LambdaUpdateWrapper<Entity>()
+        .eq(Entity::getId, id)          // 1. 定位目标
+        .gt(Entity::getCount, 0)        // 2. 业务门槛
+        .setSql("count = count - 1")    // 3. 修改内容（或 .set(...)）
+);
+if (rows == 0) {
+    throw new BusinessException("不满足条件或已被并发处理");
+}
+```
+
+### 模板 2：乐观锁 `version`（跨分钟读多写少防旧页覆盖）
+
+```text
+乐观锁 version
+    ├── 读取阶段：查详情并把 oldVersion 带给前端（不加锁）
+    ├── 定位条件：修改谁？（id = ?）
+    ├── 版本门槛：期间没人改过吗？（version = oldVersion）
+    ├── 修改内容：更新业务字段 + version = version + 1
+    └── 结果判定：rows == 0 表示已被别人抢先保存 -> 提示刷新
+```
+
+```java
+int rows = xxxMapper.update(new Entity(),
+    new LambdaUpdateWrapper<Entity>()
+        .eq(Entity::getId, id)              // 1. 定位目标
+        .eq(Entity::getVersion, oldVersion) // 2. 版本门槛
+        .set(Entity::getContent, content)   // 3. 修改业务字段
+        .setSql("version = version + 1")    // 4. 版本号自增
+);
+if (rows == 0) {
+    throw new BusinessException("数据已被更新，请刷新后重试");
+}
+```
+
+### 模板 3：`@Transactional` + `FOR UPDATE`（高冲突 + 多步/多行计算）
+
+```text
+悲观锁 FOR UPDATE（只锁已有行，绝不用于新增防重）
+    ├── 事务边界：@Transactional 包住全流程（绝不调耗时 HTTP）
+    ├── 加锁顺序：多行按主键 min -> max 固定顺序，永不成环
+    ├── 当前读锁：主键命中 + .last("FOR UPDATE")（纯记录锁）
+    ├── 业务校验：Java 层基于最新值做复杂判断 / 精细报错
+    └── 执行修改：同事务持锁期内落库，提交时统一放锁
+```
+
+```java
+@Transactional(rollbackFor = Exception.class)
+public void doWithForUpdate(Long id) {
+    // 1. 加锁读最新行（多行时按 Math.min -> Math.max 顺序依次锁）
+    Entity target = xxxMapper.selectOne(new LambdaQueryWrapper<Entity>()
+            .eq(Entity::getId, id)
+            .last("FOR UPDATE"));
+    // 2. Java 层复杂校验 / 精细提示
+    if (target == null || !canOperate(target)) {
+        throw new BusinessException("不满足操作条件");
+    }
+    // 3. 持锁期内安全更新
+    xxxMapper.update(new Entity(), new LambdaUpdateWrapper<Entity>()
+            .eq(Entity::getId, id)
+            .set(Entity::getStatus, NEW_STATUS));
+}
+```
+
+### 模板 4：`UNIQUE KEY` + `INSERT IGNORE` / `DELETE`（新增防重 + 联动计数）
+
+```text
+唯一约束防重（点赞 / 收藏 / 关注 / 防重注册）
+    ├── 表层防线：先建 UNIQUE KEY 决定「哪些重复不允许存在」
+    ├── 原子落库：新增用 INSERT IGNORE，取消用 DELETE
+    ├── 幂等判定：影响行数 > 0 才算本次真正生效
+    └── 联动更新：先明细表后主表（全站同顺序），主表 .setSql 原子加减
+```
+
+```java
+@Transactional(rollbackFor = Exception.class)
+public void createIdempotent(Long userId, Long targetId) {
+    // 1. 靠唯一索引防重；新增用 insertIgnore，取消用 delete
+    int affected = relationMapper.insertIgnore(userId, targetId);
+    // 2. 只有真正插进去/删掉的那一次，才联动主表计数
+    if (affected > 0) {
+        mainMapper.update(new Main(), new LambdaUpdateWrapper<Main>()
+                .eq(Main::getId, targetId)
+                .setSql("count = count + 1"));
+    }
+}
+```
+
 ## 6 大高频场景代码模板
 
 ### 场景 1：抢优惠券 / 扣库存（防超卖、防扣成负数）
