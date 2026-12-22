@@ -1,5 +1,5 @@
 .markdown-prose { margin-top: 32px; overflow-wrap: anywhere; font-family: var(--font-reading); }
-.markdown-prose :is(h2, h3, h4, h5, h6) { margin: 40px 0 18px; font-family: var(--font-heading); font-weight: 650; color: var(--foreground); letter-spacing: -0.01em; scroll-margin-top: calc(var(--nav-height) + 24px); }
+.markdown-prose :is(h2, h3, h4, h5, h6) { margin: 40px 0 18px; font-family: var(--font-heading); font-weight: 650; color: var(--foreground); letter-spacing: -0.01em; scroll-margin-top: 12px; }
 .markdown-prose h2 { font-size: 28px; line-height: 1.45; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
 .markdown-prose h3 { font-size: 22px; line-height: 1.5; }
 .markdown-prose h4 { font-size: 19px; line-height: 1.55; }

@@ -70,12 +70,23 @@ export function FloatingOutlineDock({ article }: { article: Article }) {
   useEffect(() => {
     if (!sections.length) return;
     let frame = 0;
+    const unlock = () => {
+      clickLockedRef.current = false;
+      if (clickLockTimerRef.current !== null) {
+        window.clearTimeout(clickLockTimerRef.current);
+        clickLockTimerRef.current = null;
+      }
+    };
+    const onKeyScroll = (event: KeyboardEvent) => {
+      if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) {
+        unlock();
+      }
+    };
     const update = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         if (clickLockedRef.current) return;
         const header = document.querySelector(".site-header");
-        // Cushion past both scroll-margin-top (nav + 24px) and Windows fractional DPI rounding
         const offset = (header ? header.getBoundingClientRect().bottom : 72) + 56;
         let current = 0;
         sections.forEach((_, index) => {
@@ -92,11 +103,19 @@ export function FloatingOutlineDock({ article }: { article: Article }) {
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("scrollend", unlock, { passive: true });
     window.addEventListener("resize", update);
+    window.addEventListener("wheel", unlock, { passive: true });
+    window.addEventListener("touchmove", unlock, { passive: true });
+    window.addEventListener("keydown", onKeyScroll);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", update);
+      window.removeEventListener("scrollend", unlock);
       window.removeEventListener("resize", update);
+      window.removeEventListener("wheel", unlock);
+      window.removeEventListener("touchmove", unlock);
+      window.removeEventListener("keydown", onKeyScroll);
     };
   }, [sections]);
 
@@ -161,18 +180,27 @@ export function FloatingOutlineDock({ article }: { article: Article }) {
   const handleNavigate = (event: React.MouseEvent<HTMLAnchorElement>, index: number) => {
     event.preventDefault();
     const id = `section-${index}`;
+    const target = document.getElementById(id);
     clickLockedRef.current = true;
-    if (clickLockTimerRef.current !== null) window.clearTimeout(clickLockTimerRef.current);
+    if (clickLockTimerRef.current !== null) {
+      window.clearTimeout(clickLockTimerRef.current);
+    }
+    // Release lock once smooth scroll finishes (or via scrollend) without overwriting the clicked item
     clickLockTimerRef.current = window.setTimeout(() => {
       clickLockedRef.current = false;
       clickLockTimerRef.current = null;
-    }, 650);
+    }, 900);
     setActive(index);
     window.history.replaceState(null, "", `#${id}`);
-    document.getElementById(id)?.scrollIntoView({
-      behavior: reducedMotion ? "auto" : "smooth",
-      block: "start",
-    });
+    if (target) {
+      const header = document.querySelector(".site-header");
+      const headerBottom = header ? header.getBoundingClientRect().bottom : 72;
+      const top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - (headerBottom + 24));
+      window.scrollTo({
+        top,
+        behavior: reducedMotion ? "auto" : "smooth",
+      });
+    }
     if (window.innerWidth <= 900) {
       setPinned(false);
       setHovered(false);
