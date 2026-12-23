@@ -26,6 +26,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Toaster } from "@/components/ui/sonner";
 import { BlogNavigation } from "@/components/BlogNavigation";
+import {
+  HeaderWinterOverlay,
+  HeaderWinterToggle,
+} from "@/components/HeaderWinterSkin";
+import { useHeaderWinterSkin } from "@/hooks/use-header-winter-skin";
 import { AnimatedThemeToggler } from "@/registry/magicui/animated-theme-toggler";
 import { articleModules, categoryArticles, categoryTrackGroups } from "@/data/navigation";
 import { articles, filterArticles } from "@/data/articles";
@@ -66,6 +71,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
   const { user, logout } = useAuth();
   const loginURL = authApi.githubLoginURL(location.pathname + location.search + location.hash);
   const [loggingOut, setLoggingOut] = useState(false);
+  const { enabled: winterEnabled, toggle: toggleWinter } = useHeaderWinterSkin();
   async function handleLogout() {
     if (loggingOut) return;
     setLoggingOut(true);
@@ -74,7 +80,8 @@ function Header({ onSearch }: { onSearch: () => void }) {
     finally { setLoggingOut(false); }
   }
   return (
-    <header className="site-header">
+    <header className={`site-header${winterEnabled ? " site-header--winter" : ""}`}>
+      {winterEnabled && <HeaderWinterOverlay />}
       <Brand />
       <BlogNavigation key={location.pathname + location.hash} />
       <div className="header-actions">
@@ -90,6 +97,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
           <span>搜索</span>
         </Button>
         <span className="action-divider" />
+        <HeaderWinterToggle enabled={winterEnabled} onToggle={toggleWinter} />
         <AnimatedThemeToggler />
         {authEnabled && (user ? <DropdownMenu>
           <DropdownMenuTrigger asChild><button type="button" className="header-account" aria-label={`账户：${user.username}`}><UserRound size={16} /><span>{user.username}</span></button></DropdownMenuTrigger>

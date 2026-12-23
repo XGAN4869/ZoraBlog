@@ -1,0 +1,275 @@
+/* Winter frosted glass skin for .site-header */
+.site-header {
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.site-header.site-header--winter {
+  background: rgba(252, 253, 255, 0.78);
+  border-color: var(--border);
+  border-bottom-color: rgba(186, 224, 255, 0.46);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 8px 20px -18px rgba(147, 197, 253, 0.24);
+  backdrop-filter: blur(18px) saturate(120%);
+}
+
+.dark .site-header.site-header--winter {
+  background: linear-gradient(
+    180deg,
+    rgba(186, 230, 253, 0.065) 0%,
+    rgba(16, 19, 25, 0.32) 54%,
+    rgba(147, 197, 253, 0.095) 100%
+  );
+  border-color: rgba(186, 224, 255, 0.16);
+  border-bottom-color: rgba(203, 232, 255, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(240, 249, 255, 0.13),
+    inset 0 -1px 0 rgba(186, 230, 253, 0.26),
+    0 12px 30px -18px rgba(125, 211, 252, 0.42);
+}
+
+/* Ensure direct header interactive slots stay crisp above the frost frame */
+.site-header > .brand,
+.site-header > .desktop-nav,
+.site-header > .header-actions {
+  position: relative;
+  z-index: 2;
+}
+
+.header-winter-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+}
+
+.header-winter-frost-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Subtle glass-edge icy sheen along the bottom rim */
+.header-winter-frost-frame::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(186, 224, 255, 0.32) 18%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(186, 224, 255, 0.32) 82%,
+    transparent 100%
+  );
+  opacity: 0.55;
+}
+
+.dark .header-winter-frost-frame::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(186, 230, 253, 0.36) 12%,
+    rgba(240, 249, 255, 0.72) 34%,
+    rgba(165, 216, 255, 0.42) 52%,
+    rgba(224, 242, 254, 0.68) 74%,
+    rgba(199, 210, 254, 0.36) 90%,
+    transparent 100%
+  );
+  opacity: 0.85;
+}
+
+/* Soft corner frost mist kissed onto the glass edges */
+.header-winter-corner {
+  position: absolute;
+  top: 0;
+  width: 190px;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.header-winter-corner--left {
+  left: 0;
+  background: radial-gradient(
+    135px 56px at 0% 0%,
+    rgba(186, 224, 255, 0.24),
+    transparent 70%
+  );
+}
+
+.header-winter-corner--right {
+  right: 0;
+  background: radial-gradient(
+    135px 56px at 100% 0%,
+    rgba(186, 224, 255, 0.24),
+    transparent 70%
+  );
+}
+
+.dark .header-winter-corner--left {
+  background:
+    radial-gradient(
+      150px 64px at 0% 0%,
+      rgba(224, 242, 254, 0.12),
+      transparent 72%
+    ),
+    radial-gradient(
+      130px 40px at 12% 100%,
+      rgba(186, 230, 253, 0.14),
+      transparent 74%
+    );
+}
+
+.dark .header-winter-corner--right {
+  background:
+    radial-gradient(
+      150px 64px at 100% 0%,
+      rgba(224, 242, 254, 0.12),
+      transparent 72%
+    ),
+    radial-gradient(
+      130px 40px at 88% 100%,
+      rgba(199, 210, 254, 0.13),
+      transparent 74%
+    );
+}
+
+/* Delicate etched snowflakes & Gemini glints nestled into the top glass edges */
+.header-winter-edge-crystal {
+  position: absolute;
+  color: rgba(125, 185, 238, 0.28);
+  pointer-events: none;
+}
+
+.dark .header-winter-edge-crystal {
+  color: rgba(210, 236, 255, 0.24);
+}
+
+.header-winter-edge-crystal--tl {
+  top: -11px;
+  left: -8px;
+  width: 34px;
+  height: 34px;
+  transform: rotate(14deg);
+}
+
+.header-winter-edge-crystal--tr {
+  top: -12px;
+  right: -7px;
+  width: 36px;
+  height: 36px;
+  transform: rotate(-18deg);
+}
+
+.header-winter-edge-sparkle {
+  position: absolute;
+  color: rgba(125, 195, 245, 0.36);
+  pointer-events: none;
+  animation: header-winter-glint 4.6s ease-in-out infinite;
+}
+
+.dark .header-winter-edge-sparkle {
+  color: rgba(224, 242, 254, 0.46);
+}
+
+.header-winter-edge-sparkle--left {
+  top: 7px;
+  left: 34px;
+  width: 10px;
+  height: 10px;
+}
+
+.header-winter-edge-sparkle--right {
+  top: 8px;
+  right: 36px;
+  width: 11px;
+  height: 11px;
+  animation-delay: 2.1s;
+}
+
+@keyframes header-winter-glint {
+  0%,
+  100% {
+    opacity: 0.32;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 0.88;
+    transform: scale(1.1);
+  }
+}
+
+/* Downward snow overhang + short-distance falling snowflakes emerging from the glass edge */
+.header-winter-canvas {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 100%;
+  height: 132px;
+  display: block;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 46%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 46%,
+    transparent 100%
+  );
+}
+
+/* Header snow toggle button */
+.header-winter-toggle {
+  position: relative;
+  color: var(--muted-foreground);
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.header-winter-toggle svg {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.header-winter-toggle.is-active {
+  color: #3898e0;
+  background: rgba(147, 197, 253, 0.12);
+}
+
+.dark .header-winter-toggle.is-active {
+  color: #bae6fd;
+  background: rgba(125, 211, 252, 0.11);
+  box-shadow: inset 0 0 0 1px rgba(186, 230, 253, 0.18);
+}
+
+.header-winter-toggle:hover svg {
+  transform: rotate(30deg);
+}
+
+.header-winter-toggle:not(.is-active) svg {
+  opacity: 0.62;
+}
+
+@media (max-width: 680px) {
+  .header-winter-corner {
+    width: 110px;
+  }
+
+  .header-winter-canvas {
+    height: 96px;
+  }
+}
