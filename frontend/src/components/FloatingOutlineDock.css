@@ -222,7 +222,7 @@
 }
 
 .outline-dino-item:hover {
-  color: var(--foreground);
+  color: var(--foreground-hover);
   background: color-mix(in srgb, var(--secondary) 72%, transparent);
 }
 

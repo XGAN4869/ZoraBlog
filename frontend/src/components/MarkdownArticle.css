@@ -1,5 +1,5 @@
 .markdown-prose { margin-top: 32px; overflow-wrap: anywhere; font-family: var(--font-reading); }
-.markdown-prose :is(h2, h3, h4, h5, h6) { margin: 40px 0 18px; font-family: var(--font-heading); font-weight: 650; color: var(--foreground); letter-spacing: -0.01em; scroll-margin-top: 12px; }
+.markdown-prose :is(h2, h3, h4, h5, h6) { margin: 40px 0 18px; font-family: var(--font-heading); font-weight: 650; color: var(--foreground); letter-spacing: -0.01em; scroll-margin-top: 12px; transition: color 0.18s ease; }
 .markdown-prose h2 { font-size: 28px; line-height: 1.45; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
 .markdown-prose h3 { font-size: 22px; line-height: 1.5; }
 .markdown-prose h4 { font-size: 19px; line-height: 1.55; }
@@ -31,8 +31,8 @@
 @media (hover: none) {
   .heading-anchor { opacity: 0.55; }
 }
-.markdown-prose :is(p, li, blockquote) { font-size: 17.5px; line-height: 1.95; color: var(--foreground); font-weight: 400; }
-.markdown-prose strong { color: var(--foreground); font-weight: 650; }
+.markdown-prose :is(p, li, blockquote) { font-size: 17.5px; line-height: 1.95; color: var(--prose-foreground); font-weight: 400; transition: color 0.18s ease; }
+.markdown-prose strong { color: var(--foreground); font-weight: 650; transition: color 0.18s ease; }
 .markdown-prose p { margin-bottom: 20px; }
 .markdown-prose :is(ul, ol) { margin: 18px 0 22px; padding-left: 26px; }
 .markdown-prose ul { list-style: disc; }
@@ -61,10 +61,11 @@
   );
 }
 .markdown-prose blockquote > p:last-child { margin-bottom: 0; }
-.markdown-prose :not(pre) > code { font: 500 0.88em/1.4 var(--mono); color: var(--foreground); padding: 2px 7px; border-radius: 6px; background: var(--secondary); border: 1px solid var(--border); }
+.markdown-prose :not(pre) > code { font: 500 0.88em/1.4 var(--mono); color: var(--foreground); padding: 2px 7px; border-radius: 6px; background: var(--secondary); border: 1px solid var(--border); transition: color 0.18s ease; }
 .markdown-prose table { display: block; max-width: 100%; overflow-x: auto; margin: 24px 0; border-collapse: collapse; font-size: 15.5px; line-height: 1.75; }
-.markdown-prose :is(th, td) { border: 1px solid var(--border); padding: 12px 16px; min-width: 110px; vertical-align: top; color: var(--foreground); }
+.markdown-prose :is(th, td) { border: 1px solid var(--border); padding: 12px 16px; min-width: 110px; vertical-align: top; color: var(--prose-foreground); transition: color 0.18s ease; }
 .markdown-prose th {
+  color: var(--foreground);
   background-color: var(--secondary);
   background-image: repeating-linear-gradient(
     -45deg,
@@ -84,6 +85,29 @@
 }
 .markdown-prose tbody tr:nth-child(even) {
   background: color-mix(in srgb, var(--secondary) 36%, transparent);
+}
+.dark .markdown-prose :is(h2, h3, h4, h5, h6):hover {
+  color: var(--foreground-hover);
+}
+.dark .markdown-prose :is(p, li, blockquote):hover {
+  color: var(--prose-hover);
+}
+.dark .markdown-prose :is(p, li, blockquote):hover strong,
+.dark .markdown-prose :is(p, li, blockquote):hover :not(pre) > code,
+.dark .markdown-prose :not(pre) > code:hover {
+  color: var(--foreground-hover);
+}
+.dark .markdown-prose tbody tr {
+  transition: background-color 0.18s ease;
+}
+.dark .markdown-prose tbody tr:hover {
+  background: color-mix(in srgb, var(--secondary) 58%, transparent);
+}
+.dark .markdown-prose tbody tr:hover td {
+  color: var(--prose-hover);
+}
+.dark .markdown-prose tbody tr:hover :is(strong, :not(pre) > code) {
+  color: var(--foreground-hover);
 }
 .markdown-prose hr { border: 0; border-top: 1px solid var(--border); margin: 36px 0; }
 .markdown-prose img { max-width: 100%; height: auto; border-radius: 8px; }
