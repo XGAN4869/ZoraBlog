@@ -2,13 +2,13 @@
 
 ## 建表约束与索引关键字速查
 
-| 关键字 | 作用 | 坑点 |
-| :--- | :--- | :--- |
-| `PRIMARY KEY (id)` | 主键，非空且唯一，聚簇 B+ 树载体 | 多对多表推荐独立自增 `id` 方便 MP 操作 |
-| `UNIQUE KEY uk_a_b (a, b)` | 联合唯一索引，数据库层并发防重 | **两列必须显式 `NOT NULL`**（MySQL 允许多个含 `NULL` 组合重复） |
-| `KEY` / `INDEX` | 普通二级索引（两关键字等价） | 单表控制 3~5 个，低区分度列不单建 |
-| `FULLTEXT INDEX ... WITH PARSER ngram` | 中文全文倒排索引 | `ngram_token_size = 2`，不走 B+ 树 |
-| 逻辑关联 vs `FOREIGN KEY` | 应用层校验 vs 物理外键 | **逻辑删除是 `UPDATE`，不触发 `ON DELETE`**，线上多用逻辑关联 |
+| 关键字 | 唯一 / NULL / 数量规定 | 底层与命名规范 | 什么时候建 & 坑点 |
+| :--- | :--- | :--- | :--- |
+| `PRIMARY KEY (id)` | **非空 + 唯一**；每表**只能 1 个** | 聚簇 B+ 树（叶子存整行）；固定 `id` | 所有表统一单调自增 `BIGINT` 主键（防页分裂、方便 MP 操作） |
+| `UNIQUE KEY` | **唯一、允许 `NULL`**；每表可多个 | 二级 B+ 树；命名 `uk_列1_列2` | 业务硬防重（手机号、点赞联合键）；**联合唯一列必须 `NOT NULL`**（MySQL 允许多个含 `NULL` 组合重复） |
+| `KEY` / `INDEX` | **可重复、可 `NULL`**；每表可多个 | 二级 B+ 树；命名 `idx_列1_列2` | 纯加速高频 `WHERE`/`ORDER BY`/`IN`（`KEY` 与 `INDEX` 完全等价）；单表控 **3~5 个**，低区分度列不单建 |
+| `FULLTEXT INDEX ... WITH PARSER ngram` | 无唯一约束；支持中文分词 | 倒排索引；命名 `ft_列名` | 解 `LIKE '%词%'` 死结，`ngram_token_size = 2`，不走 B+ 树 |
+| 逻辑关联 vs `FOREIGN KEY` | 应用层校验 vs 物理外键约束 | 线上多用逻辑关联 | **逻辑删除是 `UPDATE`，不触发 `ON DELETE`** |
 
 ## 联合索引与 `EXPLAIN` 速查
 
@@ -17,6 +17,13 @@
 | **列顺序口诀** | **等值（`=`）放前面，范围（`>` / `<`）与排序（`ORDER BY`）放后面** |
 | **常见失效** | 违背最左前缀、左模糊 `%x`、索引列做函数/计算、隐式类型转换、`OR` 一侧无索引 |
 | **`EXPLAIN` 盯 4 列** | `type`（目标 `const/ref/range`，警惕 `ALL`）、`key`（命中索引）、`rows`（扫描行）、`Extra`（`Using index` 好，警惕 `Using filesort`） |
+
+### 索引设计与多步查询 4 条铁律
+
+1. **按 SQL 条件设计**：优先盯 **`WHERE` 和 `ORDER BY`**，`SELECT` 字段仅在高频大列表需要避开回表时按需做**覆盖索引**。
+2. **每条 SQL 独立选索引**：一次接口发两次 SQL，各自独立挑索引——可用不同索引，也可按**最左前缀**复用同一联合索引。
+3. **`stream().map()` 与索引无关**：Java 层的 `.stream().map(Comment::getId).toList()` 纯在 **JVM 内存**里跑，不碰数据库索引。
+4. **`IN` 能走索引，但只认自己 `WHERE` 里的列**：先查一级评论拿到 `id` 列表，再查二级回复 `WHERE parent_id IN (...)`——**应建 `KEY idx_parent_id (parent_id)`**，主键 `id` 索引完全替代不了 `parent_id`。
 
 ## 并发防重方案速查
 

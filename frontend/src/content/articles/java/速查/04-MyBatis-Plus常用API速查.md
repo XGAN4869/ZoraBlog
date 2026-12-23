@@ -42,7 +42,7 @@ flowchart LR
 | 判存在 | `exists(wrapper)` | `boolean`（`true / false`） | 仅判断记录是否存在 |
 | 查投影 | `selectMaps(wrapper)` | `List<Map<String, Object>> / []` | 返回「列名 → 值」的列表（**不是按 ID 索引的 Map**） |
 | 查单列 | `selectObjs(wrapper)` | `List<Object> / []` | 只取每行第 1 列（配合 `.select(User::getId)` 取 ID 列表） |
-| 新增 | `insert(entity)` | `int`（影响行数，常为 `1`） | 自增主键自动回填 `entity.getId()` |
+| 新增 | `insert(entity)` | `int`（影响行数，常为 `1`） | **无 `Wrapper`**（新建行无 `WHERE`），只收单个 `Entity` 非空字段；自增主键自动回填 `entity.getId()` |
 | 更新 | `updateById(entity)` | `int`（`0` 表示未命中） | 按主键更新实体**非 `null` 字段**（无法置空） |
 | 更新 | `update(entity, wrapper)` | `int`（`0` 表示未命中） | 按条件更新，见下方两槽位对照 |
 | 更新 | `update(wrapper)` | `int`（`0` 表示未命中） | 等价 `update(null, wrapper)`，不触发实体自动填充 |
@@ -58,6 +58,18 @@ flowchart LR
 | :--- | :--- | :--- | :--- |
 | `selectOne(w)` | 实体 `Topic`（无结果为 `null`） | 判空后直接 `topic.getId()` | 查询列无唯一索引时补 `.last("LIMIT 1")` 或 `selectOne(w, false)` 防多行报错 |
 | `selectList(w)` | `List<NoteTopic>`（无结果为 `[]`） | 直接链 `.stream().map(NoteTopic::getTopicId).toList()` 拆壳成 `List<Long>` | 绝不返回 `null`，可直接接 `.stream()` |
+
+### 为什么 `INSERT` 没有 `Wrapper`？以及 `insert` vs `insertIgnore`
+
+> `Wrapper` 本质是拼 **`WHERE` 条件**（查哪行 `selectList` / 改哪行 `update` / 删哪行 `delete`）；`INSERT` 是凭空新建一行，根本没有 `WHERE`，所以**没有 `Wrapper`**。
+
+| 方法 | 来源 | 入参规定 | 常见写法 |
+| :--- | :--- | :--- | :--- |
+| `insert(Entity entity)` | **MP 自带** | **固定只收 `BaseMapper<T>` 绑定的实体类 `T`**（如 `NoteLike`） | `NoteLike like = new NoteLike(); ...; mapper.insert(like);` |
+| `insertIgnore(...)` | **手写 SQL**（MP 没有） | **参数完全自定义**（可直传多个 `@Param` 基本参数，也可传 `Entity`） | `mapper.insertIgnore(10L, 99L)` 对应 XML `INSERT IGNORE INTO ... VALUES (#{noteId}, #{userId})` |
+
+- **`entity` 是什么格式？** 严格对应 `BaseMapper<T>` 绑定的**这张表的实体类**（带 `@TableName("表名")`，Java 驼峰属性默认映射表下划线列），传别的类编译直接报错。
+- **哪些字段必须 `set`？** 不是随便选两个——MP 默认**只把非 `null` 字段拼进 `INSERT`**，其余留 `null` 交给数据库。所以：**表里 `NOT NULL` 且无默认值、非自增、无自动填充的列必须 `set`**（漏了 MySQL 报 `doesn't have a default value`）；自增 `id`、有 `DEFAULT` 的列（如 `create_time`/`status`）、配了 `FieldFill.INSERT` 的列、以及允许 `NULL` 的列都可以不 `set`。
 
 ## LambdaQueryWrapper 常用条件速查
 
