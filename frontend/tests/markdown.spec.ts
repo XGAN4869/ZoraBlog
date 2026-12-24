@@ -4,9 +4,21 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import Markdown from "react-markdown";
 import { markdownDocument, remarkArticleHeadings } from "../src/lib/markdown";
+import { remarkObsidian } from "../src/lib/obsidian";
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/session", (route) => route.fulfill({ json: { code: 0, data: { user: null } } }));
+});
+
+test("collapsed questions keep formatted prompts and leave ordinary quotes alone", () => {
+  const markdown = "> [!question]- 能调用 `get` 吗？\n>\n> **可以按下标取值。**\n\n> Ordinary quote";
+  const html = renderToStaticMarkup(createElement(Markdown, {
+    remarkPlugins: [[remarkObsidian, { resolve: () => undefined }]],
+  }, markdown));
+  expect(html).toContain('<details class="reading-question">');
+  expect(html).toContain("<summary>能调用 <code>get</code> 吗？</summary>");
+  expect(html).toContain("<strong>可以按下标取值。</strong>");
+  expect(html).toContain("<blockquote>");
 });
 
 test("article headings build an outline without treating code as headings", () => {

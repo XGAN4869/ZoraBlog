@@ -28,6 +28,16 @@ function wikiText(value: string, resolve: Resolve): Nodes[] {
 export function remarkObsidian({ resolve }: { resolve: Resolve }) {
   function transform(node: Nodes) {
     if (!("children" in node) || node.type === "link") return;
+    // A collapsed Obsidian question uses a separate paragraph for its title.
+    if (node.type === "blockquote" && node.children.length > 1) {
+      const title = node.children[0];
+      const first = title.type === "paragraph" && title.children[0];
+      if (first && first.type === "text" && first.value.startsWith("[!question]- ")) {
+        first.value = first.value.slice("[!question]- ".length);
+        title.data = { hName: "summary" };
+        node.data = { hName: "details", hProperties: { className: ["reading-question"] } };
+      }
+    }
     const children = node.children as Nodes[];
     for (let index = 0; index < children.length; index++) {
       const child = children[index];
