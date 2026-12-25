@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { ArrowUpRight, Layers3, Terminal } from "lucide-react";
 import { useBorderGlow } from "@/hooks/use-border-glow";
 import type { Article } from "@/data/articles";
+import { topicOf } from "@/data/navigation";
 import reactLogo from "@/assets/react.svg";
 
 export function Cover({ article }: { article: Article }) {
@@ -44,7 +45,7 @@ export function ArticleCard({ article, index }: { article: Article; index: numbe
         <div className="article-card-body">
           <div className="article-meta">
             <span className="category-label">
-              {article.track ? `${article.category} · ${article.track}` : article.category}
+              {article.track ? `${topicOf(article)} · ${article.track}` : article.category}
             </span>
             <time>{article.date}</time>
           </div>

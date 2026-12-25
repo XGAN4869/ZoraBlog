@@ -77,6 +77,19 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
+.category-menu-backend {
+  display: block;
+  width: min(660px, calc(100vw - 40px));
+  columns: 2;
+  column-gap: 16px;
+}
+.category-menu-backend .category-menu-track { break-inside: avoid; }
+.category-menu-backend .category-menu-heading { break-after: avoid; }
+.category-menu-backend.category-menu [data-slot="navigation-menu-link"] {
+  min-height: 32px;
+  padding-block: 5px;
+  line-height: 22px;
+}
 .category-menu-heading {
   display: flex;
   justify-content: space-between;

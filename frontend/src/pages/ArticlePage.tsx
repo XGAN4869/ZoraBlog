@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/base/sidebar";
@@ -10,7 +10,8 @@ import { CodeBlock } from "@/components/CodeBlock";
 import { MarkdownArticle } from "@/components/MarkdownArticle";
 import { NotFound } from "@/pages/NotFound";
 import { articles } from "@/data/articles";
-import { readingArticles } from "@/data/navigation";
+import { readingArticles, topicOf } from "@/data/navigation";
+import { relatedArticles, searchGuide } from "@/data/reading";
 
 export function ArticlePage() {
   const { slug } = useParams();
@@ -20,6 +21,9 @@ export function ArticlePage() {
   const index = readingArticles.findIndex((item) => item.slug === slug);
   const previous = readingArticles[index - 1];
   const next = readingArticles[index + 1];
+  const step = searchGuide.findIndex((entry) => entry.slug === slug);
+  const related = relatedArticles(article, step, previous, next);
+  const topic = topicOf(article);
   return (
     <main className="article-page shell">
       <SidebarProvider className="article-reading-shell">
@@ -52,6 +56,9 @@ export function ArticlePage() {
         >
           <article className="reading-content">
             <div className="article-meta">
+              <Link className="topic-link" to={`/articles?category=${encodeURIComponent(article.category)}#${encodeURIComponent(topic)}`}>
+                {topic}{article.track && ` · ${article.track}`}
+              </Link>
               <span>
                 {article.date} · {article.readTime} 分钟阅读
               </span>
@@ -116,6 +123,20 @@ export function ArticlePage() {
                 </section>
               ))}
             </div>}
+            {(related.length > 0 || step >= 0) && (
+              <nav className="related-reading" aria-label="关联阅读">
+                <h2>关联阅读</h2>
+                {step >= 0 && <Link to="/articles#user-search">
+                  <ArrowUpRight size={16} /> MySQL 专题导读 · 用户搜索与粉丝数排序（{step + 1}/{searchGuide.length}）
+                </Link>}
+                {step >= 0 && searchGuide[step + 1] && (
+                  <Link to={searchGuide[step + 1].href}><ArrowUpRight size={16} />下一问 · {searchGuide[step + 1].label}</Link>
+                )}
+                {related.map((item) => (
+                  <Link key={item.slug} to={`/articles/${item.slug}`}><ArrowUpRight size={16} />{item.title}</Link>
+                ))}
+              </nav>
+            )}
             <nav className="article-pagination" aria-label="文章翻页">
               {previous && <Link className="page-link previous-page" to={`/articles/${previous.slug}`} rel="prev" aria-label={`Previous: ${previous.title}`}>
                 <span>Previous</span><strong>{previous.title}</strong>

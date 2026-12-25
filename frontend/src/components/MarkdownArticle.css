@@ -91,6 +91,11 @@
 .markdown-prose tbody tr:nth-child(even) {
   background: color-mix(in srgb, var(--secondary) 36%, transparent);
 }
+.markdown-prose td[rowspan] {
+  vertical-align: middle;
+  background: var(--card);
+  white-space: nowrap;
+}
 .dark .markdown-prose :is(h2, h3, h4, h5, h6):hover {
   color: var(--foreground-hover);
 }

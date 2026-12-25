@@ -1,0 +1,89 @@
+.catalog.shell {
+  max-width: 1024px;
+  padding-block: clamp(24px, 5vw, 64px) 80px;
+  min-height: 75svh;
+}
+.catalog-title, .catalog-tabs, .catalog-filters, .guide-label, .catalog li a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.catalog-title { align-items: baseline; }
+.catalog-title h1 { font: 600 clamp(28px, 4vw, 40px)/1.35 var(--font-heading); }
+.catalog-title h1 span, .guide-label, .study-guide li span { color: var(--primary); }
+.catalog-title > span, .catalog-group li span, .catalog li small {
+  font: 12px/1.6 var(--mono);
+  color: var(--muted-foreground);
+}
+.catalog-tabs, .catalog-filters {
+  margin-block: 22px;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.catalog-tabs a, .catalog-filters a { padding: 6px 12px; border-radius: 6px; }
+.catalog-tabs a:hover, .catalog-filters a:hover { color: var(--foreground); background: var(--muted); }
+.catalog-tabs a[aria-current] { background: var(--primary); color: var(--primary-foreground); }
+.catalog-filters { margin: 24px 0 10px; font-size: 13px; }
+.catalog-filters a[aria-current] { background: var(--accent); color: var(--primary); }
+.catalog h2 { font: 600 19px/1.5 var(--font-heading); }
+.study-guide {
+  padding: 22px 26px 16px;
+  background: color-mix(in srgb, var(--accent) 58%, var(--background));
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border));
+  border-radius: 12px;
+}
+.guide-label { gap: 7px; font-size: 13px; margin-bottom: 5px; }
+.study-guide ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 28px;
+  margin-top: 14px;
+}
+.catalog li a { min-height: 45px; padding-block: 9px; font-size: 15px; line-height: 1.55; }
+.catalog li a:hover, .catalog li a:hover small, .catalog li a:hover svg { color: var(--primary); }
+.study-guide li a { font-size: 14px; gap: 9px; border-top: 1px solid var(--border); }
+.study-guide li span { font: 12px var(--mono); }
+.study-guide li svg { margin-left: auto; color: var(--muted-foreground); }
+.catalog-group {
+  display: grid;
+  grid-template-columns: 26% minmax(0, 1fr);
+  gap: 6%;
+  padding-block: 24px;
+  border-top: 1px solid var(--border);
+}
+.catalog-group header { padding-top: 7px; }
+.catalog-group p { font-size: 14px; line-height: 1.75; margin-top: 8px; color: var(--muted-foreground); }
+.catalog-group li + li { border-top: 1px dashed var(--border); }
+.catalog-group small { margin-left: auto; white-space: nowrap; }
+@media (max-width: 940px) {
+  .study-guide ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .catalog-tabs a { padding-inline: 8px; }
+  .catalog-tabs { margin-block: 16px; }
+  .study-guide { padding: 15px 16px 6px; }
+  .study-guide ol { grid-template-columns: minmax(0, 1fr); }
+  .catalog-group { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-block: 16px; }
+  .catalog-group li a { gap: 8px; font-size: 14px; }
+  .catalog-group li small { font-size: 11px; }
+}
+
+.reading-content .article-meta { flex-wrap: wrap; gap: 6px 12px; font-size: 12px; }
+.article-meta .topic-link, .related-reading a:hover, .category-menu-heading a:hover { color: var(--primary); }
+.related-reading { margin-top: 40px; border-top: 1px solid var(--border); padding-top: 24px; }
+.related-reading h2 { font-size: 17px; font-weight: 600; margin-bottom: 10px; }
+.related-reading a { display: flex; gap: 10px; align-items: center; padding-block: 8px; font-size: 15px; }
+.related-reading a svg { color: var(--primary); }
+.related-reading + .article-pagination { margin-top: 24px; }
+.mobile-topic-menu[data-slot] {
+  max-height: min(75dvh, var(--radix-dropdown-menu-content-available-height, 75dvh));
+  width: min(calc(100vw - 32px), 340px);
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mobile-topic-menu [aria-expanded="true"] { background: var(--accent); }
+.mobile-topic-menu [aria-expanded="true"] svg { transform: rotate(180deg); }
+.mobile-topic-menu [role="menuitem"] { min-height: 40px; }

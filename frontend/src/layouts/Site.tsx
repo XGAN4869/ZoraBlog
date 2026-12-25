@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowUpRight, BookOpen, LogOut, Menu, Search, UserRound, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, ChevronDown, LogOut, Menu, Search, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { authEnabled, useAuth } from "@/lib/auth";
 import { authApi } from "@/lib/api";
@@ -19,9 +19,6 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Toaster } from "@/components/ui/sonner";
@@ -32,7 +29,7 @@ import {
 } from "@/components/HeaderWinterSkin";
 import { useHeaderWinterSkin } from "@/hooks/use-header-winter-skin";
 import { AnimatedThemeToggler } from "@/registry/magicui/animated-theme-toggler";
-import { articleModules, categoryArticles, categoryTrackGroups } from "@/data/navigation";
+import { articleModules, categoryArticles, categoryGroups } from "@/data/navigation";
 import { articles, filterArticles } from "@/data/articles";
 import "./Site.css";
 
@@ -46,7 +43,6 @@ const oauthErrors: Record<string, string> = {
 const navigation = [
   { label: "首页", to: "/" },
   { label: "文章", to: "/blog" },
-  { label: "手记", to: "/blog?category=手记" },
 ];
 
 function GitHubIcon() {
@@ -70,6 +66,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const loginURL = authApi.githubLoginURL(location.pathname + location.search + location.hash);
+  const [mobileModule, setMobileModule] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const { enabled: winterEnabled, toggle: toggleWinter } = useHeaderWinterSkin();
   async function handleLogout() {
@@ -116,7 +113,7 @@ function Header({ onSearch }: { onSearch: () => void }) {
             <GitHubIcon />
           </a>
         </Button>)}
-        <DropdownMenu>
+        <DropdownMenu onOpenChange={(open) => { if (!open) setMobileModule(null); }}>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
@@ -127,45 +124,40 @@ function Header({ onSearch }: { onSearch: () => void }) {
               <Menu />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="mobile-topic-menu">
             {articleModules.map((module) => (
-              <DropdownMenuSub key={module.id}>
-                <DropdownMenuSubTrigger>{module.label}</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  {module.categories.map((category) => {
-                    const trackGroups = categoryTrackGroups(category);
-                    return (
-                      <div key={category}>
-                        <DropdownMenuLabel>{category}</DropdownMenuLabel>
-                        {trackGroups.length > 0
-                          ? trackGroups.map((group) => (
-                              <div key={group.track}>
-                                <DropdownMenuLabel className="mobile-track-label">
-                                  {group.track}
-                                </DropdownMenuLabel>
-                                {group.articles.map((article) => (
-                                  <DropdownMenuItem
-                                    key={article.slug}
-                                    onSelect={() => navigate(`/articles/${article.slug}`)}
-                                  >
-                                    {article.title}
-                                  </DropdownMenuItem>
-                                ))}
-                              </div>
-                            ))
-                          : categoryArticles(category).map((article) => (
-                              <DropdownMenuItem
-                                key={article.slug}
-                                onSelect={() => navigate(`/articles/${article.slug}`)}
-                              >
-                                {article.title}
-                              </DropdownMenuItem>
-                            ))}
-                      </div>
-                    );
-                  })}
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
+              <div key={module.id}>
+                <DropdownMenuItem
+                  aria-expanded={mobileModule === module.id}
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    setMobileModule(mobileModule === module.id ? null : module.id);
+                  }}
+                >
+                  {module.label}
+                  <ChevronDown className="ml-auto" />
+                </DropdownMenuItem>
+                {mobileModule === module.id && module.categories.map((category) => {
+                  const groups = categoryGroups(category);
+                  return (
+                    <div key={category} className="pl-2">
+                      <DropdownMenuItem onSelect={() => navigate(`/articles?category=${encodeURIComponent(category)}`)}>
+                        {category} 目录 <ArrowUpRight />
+                      </DropdownMenuItem>
+                      {(groups.length ? groups : [{ label: "", articles: categoryArticles(category) }]).map((group) => (
+                        <div key={group.label}>
+                          {group.label && <DropdownMenuLabel className="mobile-track-label">{group.label}</DropdownMenuLabel>}
+                          {group.articles.map((article) => (
+                            <DropdownMenuItem key={article.slug} onSelect={() => navigate(`/articles/${article.slug}`)}>
+                              {article.title}
+                            </DropdownMenuItem>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
             ))}
             <DropdownMenuSeparator />
             {navigation.map((item) => (
@@ -299,8 +291,8 @@ export function Site({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     document.title =
-      location.pathname === "/blog"
-        ? "博客 · Hi Zora"
+      location.pathname === "/blog" || location.pathname === "/articles"
+        ? "文章目录 · Hi Zora"
         : location.pathname.startsWith("/articles/")
           ? `${articles.find((article) => `/articles/${article.slug}` === location.pathname)?.title ?? "文章"} · Hi Zora`
           : "Hi Zora · 前端开发与创造";
@@ -318,7 +310,7 @@ export function Site({ children }: { children: ReactNode }) {
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [location.pathname, location.hash]);
+  }, [location.pathname, location.hash, location.search]);
   return (
     <div
       id="top"

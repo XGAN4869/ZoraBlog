@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import type { Article } from "@/data/articles";
 import { markdownArticleHref, markdownAssetHref } from "@/data/notes";
-import { remarkArticleHeadings } from "@/lib/markdown";
+import { rehypeTableRowspan, remarkArticleHeadings } from "@/lib/markdown";
 import { remarkObsidian } from "@/lib/obsidian";
 import { CodeBlock } from "@/components/CodeBlock";
 import { DiagramBlock } from "@/components/DiagramBlock";
@@ -56,7 +56,7 @@ const H6 = createAnchoredHeading("h6");
 export function MarkdownArticle({ article }: { article: Article }) {
   return (
     <div className="article-prose markdown-prose">
-      <Markdown skipHtml remarkPlugins={[remarkGfm, [remarkArticleHeadings, { title: article.title }],
+      <Markdown skipHtml rehypePlugins={[rehypeTableRowspan]} remarkPlugins={[remarkGfm, [remarkArticleHeadings, { title: article.title }],
         [remarkObsidian, { resolve: (target: string, image: boolean) => image
           ? markdownAssetHref(target, article.source)
           : markdownArticleHref(target, article.source, true) ?? markdownAssetHref(target, article.source) }]]}

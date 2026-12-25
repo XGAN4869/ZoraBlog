@@ -16,27 +16,32 @@ type NoteDefinition = {
 };
 
 const definitions: NoteDefinition[] = [
-  // 后端 -> Java -> 写代码速查（11 篇）
+  { file: "java/设计模式/00-设计模式目录.md", slug: "java-design-patterns", title: "设计模式目录，先看你想改什么", summary: "按创建型、结构型和行为型，从业务问题找到合适的模式。", category: "Java", track: "写代码速查", date: "2026.12.24" },
+  { file: "java/设计模式/创建型/常用创建技巧/静态工厂方法/01-OrderItem.md", slug: "java-static-factory-orderitem", title: "静态工厂方法：OrderItem 源码与工厂模式辨析", summary: "从 OrderItem.desc 看清静态工厂方法解决的构造器局限，并对照 Refactoring.Guru 分清静态创建方法、简单工厂与 GoF 工厂方法模式。", category: "Java", track: "写代码速查", date: "2026.12.24" },
+  // 后端 -> Java -> 写代码速查（13 篇）
   { file: "java/速查/01-Controller与Service写法速查.md", slug: "java-controller-service-cheatsheet", title: "Controller 与 Service 写法速查", summary: "五步开发顺序、Controller 常用注解、Service 返回契约与最小可抄模板。", category: "Java", track: "写代码速查", date: "2026.12.21" },
   { file: "java/速查/02-DTO分层与Jackson规范速查.md", slug: "java-dto-jackson-cheatsheet", title: "DTO 分层与 Jackson 规范速查", summary: "Form/Query/Param/Entity/Row/VO 命名表、校验与 Jackson 注解、阿里 POJO 强制规约。", category: "Java", track: "写代码速查", date: "2026.12.21" },
-  { file: "java/速查/03-Java集合Stream与多态速查.md", slug: "java-collection-stream-cheatsheet", title: "Java 集合、Stream 与多态速查", summary: "用一页笔记讲清集合怎么选、查一次要走几步、方法参数怎么写。后半篇用 Stream 批量查作者，给每篇笔记补上昵称。", category: "Java", track: "写代码速查", date: "2026.12.24" },
+  { file: "java/速查/03-Java集合Stream与多态速查.md", slug: "java-collection-stream-cheatsheet", title: "Java 集合、Stream 与多态速查", summary: "java.base 集合继承实现关系图、List/Set/Queue/Map 选型结论、多态写法、高频 API 避坑与 Stream 速查。", category: "Java", track: "写代码速查", date: "2026.12.25" },
   { file: "java/速查/04-MyBatis-Plus常用API速查.md", slug: "java-mp-api-cheatsheet", title: "MyBatis-Plus 常用 API 速查", summary: "Wrapper 全家桶选型、Entity 注解、BaseMapper 返回值、LambdaUpdateWrapper 与 IService 链式模板。", category: "Java", track: "写代码速查", date: "2026.12.21" },
   { file: "java/速查/05-MyBatis-XML标签与动态SQL速查.md", slug: "java-mybatis-xml-cheatsheet", title: "MyBatis XML 标签与动态 SQL 速查", summary: "MP vs XML 选型、XML 高频标签、手写 XML 时 MP 注解失效清单与完整模板。", category: "Java", track: "写代码速查", date: "2026.12.21" },
+  { file: "java/速查/12-MyBatis-Plus机制与避坑速查.md", slug: "java-interview-mp-null-mechanics", title: "MyBatis-Plus 机制与避坑速查", summary: "null 的 5 种含义、update(null, wrapper) 跳过自动填充、:: 反推列名、手写 XML 注解失效与两大线上避坑。", category: "Java", track: "写代码速查", date: "2026.12.25" },
   { file: "java/速查/06-MySQL常用语句函数与迁移速查.md", slug: "java-mysql-sql-cheatsheet", title: "MySQL 常用语句、函数与迁移速查", summary: "DDL/DML/DQL 速查与 DELETE/TRUNCATE/DROP 对照、SQL 执行顺序、高频函数与 ALTER 改表回填模板。", category: "Java", track: "写代码速查", date: "2026.12.22" },
   { file: "java/速查/07-MySQL建表约束索引与防重幂等速查.md", slug: "java-mysql-constraint-idempotency-cheatsheet", title: "MySQL 建表约束、索引与防重幂等速查", summary: "建表约束关键字、联合索引与 EXPLAIN 速查、UNIQUE KEY + INSERT IGNORE 幂等模板。", category: "Java", track: "写代码速查", date: "2026.12.21" },
+  { file: "java/速查/13-后端字段Null与默认值设计规约.md", slug: "java-db-null-defaults", title: "后端字段 Null 与默认值设计规约", summary: "哪些列必须 NOT NULL DEFAULT 0/''，哪些列必须保留 NULL（未发生时间与可选 UNIQUE 列），附写库防冲突与 Stream 防 NPE 规约。", category: "Java", track: "写代码速查", date: "2026.12.25" },
   { file: "java/速查/08-Spring事务写法速查.md", slug: "java-spring-tx-cheatsheet", title: "Spring 事务写法速查", summary: "@Transactional 参数与失效坑速查、autocommit 对照及多表/FOR UPDATE 事务模板。", category: "Java", track: "写代码速查", date: "2026.12.21" },
   { file: "java/速查/09-MySQL锁并发选型速查.md", slug: "java-mysql-lock-cheatsheet", title: "MySQL 锁并发选型速查", summary: "SQL 加锁与防幻读分工、6 大并发场景选型表（抢券/限频/点赞取消/草稿/转账）与完整可抄模板及避坑反例。", category: "Java", track: "写代码速查", date: "2026.12.22" },
   { file: "java/速查/10-Redis场景与游标分页检索速查.md", slug: "java-redis-search-cheatsheet", title: "Redis 场景与游标分页检索速查", summary: "Redis 适用与禁区速查、XML/MP 复合游标分页、FULLTEXT vs LIKE 与 emoji 高亮模板。", category: "Java", track: "写代码速查", date: "2026.12.21" },
-  { file: "java/速查/11-Spring-AOP注解与切面写法速查.md", slug: "java-spring-aop-cheatsheet", title: "Spring AOP 注解与切面写法速查（未看）", summary: "abs/aop 目录落位、5 种通知执行顺序、execution vs @annotation 选型、耗时与敏感操作审计模板及失效坑。", category: "Java", track: "写代码速查", date: "2026.12.22" },
+  // 阅读进度：未看
+  { file: "java/速查/11-Spring-AOP注解与切面写法速查.md", slug: "java-spring-aop-cheatsheet", title: "Spring AOP 注解与切面写法速查", summary: "abs/aop 目录落位、5 种通知执行顺序、execution vs @annotation 选型、耗时与敏感操作审计模板及失效坑。", category: "Java", track: "写代码速查", date: "2026.12.22" },
 
   // 后端 -> Java -> 面试必看（7 篇）
   { file: "java/面试/01-Java基础集合与HashMap底层必看.md", slug: "java-interview-basics-ds", title: "Java 基础、集合与 HashMap 底层必看", summary: "向上转型多态、后端集合选型，以及 HashMap 2 的幂容量与扰动运算底层原理。", category: "Java", track: "面试必看", date: "2026.12.21" },
   { file: "java/面试/02-MySQL索引联合索引与读写权衡.md", slug: "java-interview-mysql-index", title: "MySQL B+ 树索引、联合索引与读写权衡", summary: "聚簇/二级索引与回表、联合索引反推铁律、tb_note 5 套索引拆解与大 V 热点写边界。", category: "Java", track: "面试必看", date: "2026.12.21" },
   { file: "java/面试/03-InnoDB锁机制Next-Key与死锁原理.md", slug: "java-interview-innodb-locks", title: "InnoDB 锁机制、间隙锁与死锁原理必看", summary: "格子（记录锁）与空隙（间隙锁）本质区别、age > 20 幻读场景、MySQL 自动防幻读分工、Next-Key 退化与 FOR UPDATE 死锁原理。", category: "Java", track: "面试必看", date: "2026.12.22" },
   { file: "java/面试/04-后端高频架构权衡与Redis瀑布流.md", slug: "java-interview-architecture-tradeoffs", title: "后端高频架构权衡：搜索分层、冗余计数与 Redis 瀑布流", summary: "跨表排序分页反推、fans_count 反范式权衡、Redis 多版本快照瀑布流与三种版本锚点母题。", category: "Java", track: "面试必看", date: "2026.12.21" },
-  { file: "java/面试/05-MyBatis-Plus底层机制与Null语义必看.md", slug: "java-interview-mp-null-mechanics", title: "MyBatis-Plus 底层机制与 Null 语义必看", summary: "null 在 5 个位置的截然语义、update(entity, null) 全表风险、自动填充与 MySQL 双层时间机制、:: 反推列名与 XML 失效边界。", category: "Java", track: "面试必看", date: "2026.12.21" },
   { file: "java/面试/06-SQL分类DDL与DML及数据库基础必看.md", slug: "java-interview-sql-ddl-dml", title: "SQL 分类（DDL/DML）与数据库基础必看", summary: "DDL/DML/DQL 本质边界、DELETE/TRUNCATE/DROP 深度对比、ALTER 存量行影响与全栈四大数据库底座。", category: "Java", track: "面试必看", date: "2026.12.22" },
   { file: "java/面试/07-Spring-IoC与AOP动态代理必看.md", slug: "java-interview-spring-aop", title: "Spring IoC、AOP 与动态代理必看", summary: "OOP/IoC/DI/AOP 四概念分工、AOP 7 大术语白话拆解、JDK vs CGLIB 动态代理、容器全景链路与敏感操作审计设计。", category: "Java", track: "面试必看", date: "2026.12.22" },
+  { file: "java/面试/08-MySQL-JOIN小表驱动大表原理.md", slug: "java-interview-mysql-join-driving-table", title: "MySQL JOIN 为什么小表驱动大表：驱动表与外层循环成本", summary: "用 Java 嵌套循环讲清驱动表与外层遍历次数少的核心原因、为什么大小要看 WHERE 过滤后的候选数据量，以及 LEFT JOIN 按业务语义选左右表的原则。", category: "Java", track: "面试必看", date: "2026.12.25" },
 
   // 后端 -> Go -> 写代码速查 / 面试必看（3 篇）
   { file: "go/01-Go语法与Interface速查.md", slug: "go-syntax", title: "Go 语法、接口与并发速查", summary: "导出规则、new 与 make、Struct/Map 构造函数、Interface 断言与 sync.RWMutex 并发模板。", category: "Go", track: "写代码速查", date: "2026.12.21" },

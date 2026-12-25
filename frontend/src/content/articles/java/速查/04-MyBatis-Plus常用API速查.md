@@ -37,7 +37,7 @@ flowchart LR
 | 查单条 | `selectOne(wrapper)` | `T / null` | 条件查唯一一条，**命中多行默认抛异常**（`selectOne(w, false)` 遇多行取首条） |
 | 查列表 | `selectBatchIds(ids)` | `List<T> / []` | 按主键批量回表，**空集合入参前先判空** |
 | 查列表 | `selectList(wrapper)` | `List<T> / []` | 条件查列表，不会返回 `null` |
-| 查分页 | `selectPage(page, wrapper)` | `IPage<T>`（空页 `records=[]`） | 含 `getRecords()` / `getTotal()`，需配置分页拦截器 |
+| 查分页 | [`selectPage(page, wrapper)`](../设计模式/创建型/常用创建技巧/静态工厂方法/01-OrderItem.md) | `IPage<T>`（空页 `records=[]`） | 含 `getRecords()` / `getTotal()`，需配置分页拦截器；分页排序见 [`OrderItem` 链路](../设计模式/创建型/常用创建技巧/静态工厂方法/01-OrderItem.md) |
 | 查统计 | `selectCount(wrapper)` | `Long / 0L` | 查总数 / 判重 |
 | 判存在 | `exists(wrapper)` | `boolean`（`true / false`） | 仅判断记录是否存在 |
 | 查投影 | `selectMaps(wrapper)` | `List<Map<String, Object>> / []` | 返回「列名 → 值」的列表（**不是按 ID 索引的 Map**） |

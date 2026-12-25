@@ -5,8 +5,8 @@ import { BookOpen, ChevronRight, Folder, FolderOpen } from "lucide-react";
 import {
   readingModules,
   categoryArticles,
-  categoryTrackGroups,
-  type TrackGroup,
+  categoryGroups,
+  type ArticleGroup,
 } from "@/data/navigation";
 import {
   DIRECTORY_EASE,
@@ -71,17 +71,17 @@ function compactDirectoryTitle(title: string, track?: string): string {
   return title.replace(/(?:速查|必看)$/, "").trim() || title;
 }
 
-function DirectoryTrackFolder({
+function DirectoryGroupFolder({
   group,
   slug,
   reducedMotion,
 }: {
-  group: TrackGroup;
+  group: ArticleGroup;
   slug: string;
   reducedMotion: boolean;
 }) {
   const hasActive = group.articles.some((article) => article.slug === slug);
-  const [open, setOpen] = useState(() => hasActive || group.track === "写代码速查");
+  const [open, setOpen] = useState(() => hasActive || group.label === "写代码速查");
   const { setOpenMobile } = useSidebar();
   const transition = {
     duration: reducedMotion ? 0 : 0.2,
@@ -112,7 +112,7 @@ function DirectoryTrackFolder({
         >
           <ChevronRight size={13} />
         </motion.span>
-        <span>{group.track}</span>
+        <span>{group.label}</span>
         <small className="directory-track-count">{group.articles.length}</small>
       </CollapsibleTrigger>
       <AnimatePresence initial={false}>
@@ -128,7 +128,7 @@ function DirectoryTrackFolder({
                     title={article.title}
                     onClick={() => setOpenMobile(false)}
                   >
-                    <span>{compactDirectoryTitle(article.title, group.track)}</span>
+                    <span>{compactDirectoryTitle(article.title, article.track)}</span>
                   </SidebarMenuSubButton>
                 </li>
               ))}
@@ -152,7 +152,7 @@ function DirectoryCategory({
   reducedMotion: boolean;
 }) {
   const items = categoryArticles(category);
-  const trackGroups = categoryTrackGroups(category);
+  const groups = categoryGroups(category);
   const [open, setOpen] = useState(() =>
     items.some((article) => article.slug === slug),
   );
@@ -204,10 +204,10 @@ function DirectoryCategory({
         {panelOpen && (
           <AnimatedCategoryPanel key="content" reducedMotion={reducedMotion}>
             <SidebarMenuSub className="group-data-[collapsible=icon]:flex">
-              {trackGroups.length > 0
-                ? trackGroups.map((group) => (
-                    <DirectoryTrackFolder
-                      key={`${category}-${group.track}-${slug}`}
+              {groups.length > 0
+                ? groups.map((group) => (
+                    <DirectoryGroupFolder
+                      key={`${category}-${group.label}-${slug}`}
                       group={group}
                       slug={slug}
                       reducedMotion={reducedMotion}

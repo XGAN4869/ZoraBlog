@@ -9,7 +9,7 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
-import { articleModules, categoryArticles, categoryTrackGroups } from "@/data/navigation";
+import { articleModules, categoryArticles, categoryGroups } from "@/data/navigation";
 
 export function BlogNavigation() {
   const [value, setValue] = useState<string | null>(null);
@@ -36,21 +36,21 @@ export function BlogNavigation() {
             <NavigationMenuTrigger>{module.label}</NavigationMenuTrigger>
             <NavigationMenuContent>
               <div
-                className={`category-menu ${module.categories.length > 1 ? "category-menu-wide" : ""}`}
+                className={`category-menu category-menu-${module.id} ${module.categories.length > 1 ? "category-menu-wide" : ""}`}
               >
                 {module.categories.map((category) => {
                   const items = categoryArticles(category);
-                  const trackGroups = categoryTrackGroups(category);
+                  const groups = categoryGroups(category);
                   return (
                     <section key={category}>
                       <div className="category-menu-heading">
-                        <span>{category}</span>
+                        <Link to={`/articles?category=${encodeURIComponent(category)}`} onClick={close}>{category}</Link>
                         <small>{items.length} 篇</small>
                       </div>
-                      {trackGroups.length > 0
-                        ? trackGroups.map((group) => (
-                            <div key={group.track} className="category-menu-track">
-                              <div className="category-menu-subhead">{group.track}</div>
+                      {groups.length > 0
+                        ? groups.map((group) => (
+                            <div key={group.label} className="category-menu-track">
+                              <div className="category-menu-subhead">{group.label}</div>
                               {group.articles.map((article) => (
                                 <NavigationMenuLink
                                   key={article.slug}

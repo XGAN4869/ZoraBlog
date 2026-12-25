@@ -48,3 +48,54 @@ export function remarkArticleHeadings({ title }: { title?: string } = {}) {
     });
   };
 }
+
+type HastNode = {
+  type: string;
+  tagName?: string;
+  value?: string;
+  properties?: Record<string, unknown>;
+  children?: HastNode[];
+};
+
+function hastText(node: HastNode): string {
+  if (node.type === "text") return node.value ?? "";
+  return node.children?.map(hastText).join("") ?? "";
+}
+
+// Merge HTML table cells vertically when a body cell contains only `^`.
+export function rehypeTableRowspan() {
+  return (tree: HastNode) => {
+    function visit(node: HastNode) {
+      if (node.type === "element" && node.tagName === "tbody" && node.children) {
+        const anchors: Array<HastNode | undefined> = [];
+        for (const row of node.children) {
+          if (row.type !== "element" || row.tagName !== "tr" || !row.children) continue;
+          let colIndex = 0;
+          const kept: HastNode[] = [];
+          for (const child of row.children) {
+            if (child.type !== "element" || (child.tagName !== "td" && child.tagName !== "th")) {
+              kept.push(child);
+              continue;
+            }
+            if (hastText(child).trim() === "^" && anchors[colIndex]) {
+              const anchor = anchors[colIndex]!;
+              anchor.properties = anchor.properties ?? {};
+              const prev = Number(anchor.properties.rowSpan ?? 1);
+              anchor.properties.rowSpan = prev + 1;
+            } else {
+              anchors[colIndex] = child;
+              kept.push(child);
+            }
+            colIndex++;
+          }
+          row.children = kept;
+        }
+        return;
+      }
+      if (node.children) {
+        for (const child of node.children) visit(child);
+      }
+    }
+    visit(tree);
+  };
+}
