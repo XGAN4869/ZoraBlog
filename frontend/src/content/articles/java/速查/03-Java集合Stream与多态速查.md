@@ -159,9 +159,10 @@
 > - `Collectors.toList()` → 底层 `new ArrayList<>()`（注：JDK 16+ `.toList()` 返回不可变列表，不是 `ArrayList`）
 > - `Collectors.toSet()` → 底层 `new HashSet<>()`
 > - `Collectors.toMap(...)` / `Collectors.groupingBy(...)` → 底层都是 `new HashMap<>()`
->
-> 只有想换成非默认实现（如 `LinkedHashSet`、`LinkedHashMap`）时，才需要自己显式指定。
-> **`toMap` 两个必避报错**：① **重复 `key` 报错**（同一个 `key` 对应了多个 `value` 时，两参 `toMap` 不知道留谁会直接抛 `IllegalStateException`；注意不同 `key` 允许相同的 `value`——务必顺手加第 3 参数 `(a, b) -> a` 留旧值或 `(a, b) -> b` 留新值）；② **`value` 为 `null` 直接抛 NPE**。
+> - 想换成 `LinkedHashSet`、`LinkedHashMap` 等非默认实现时，才需要自己指定。
+> - **`toMap` 两个常见报错**：
+>   1. **key 重复会报错**：比如列表里出现两个相同的 key，只写 2 个参数时 Java 不知道该留谁，直接报错；加上第 3 个参数 `(a, b) -> a` 表示“留先来的”（`(a, b) -> b` 表示留后来的）。
+>   2. **value 为 `null` 会报错**：直接空指针（NPE）。
 
 | 接口 | 实现类 | 底层结构 | 直接结论 |
 | :--- | :--- | :--- | :--- |
@@ -188,49 +189,64 @@
 
 ---
 
-## 四、高频易忘 API、避坑与 `null` 速查
+## 四、日常高频 API 与避坑
 
-### 高频易忘 API（略过 `add` / `get` / `put` 等基础操作）
+### 真正高频的 4 个写法
 
-| 容器 | 必记写法 | 一句话用途 |
-| :--- | :--- | :--- |
-| `Collection` | `removeIf(pred)` | 按条件安全删除（替代增强 `for` 里 `remove`） |
-| `List` | `subList(0, 10)` / `List.of()` | `subList` 是原列表视图（独立副本包 `new ArrayList<>(...)`）；`List.of()` 造不可变列表 |
-| `Set` | `add(e)` / `retainAll(other)` | `add` 首次返回 `true`、重复返回 `false`；`retainAll` 求交集 |
-| `Deque` | 队列 `offerLast`/`pollFirst`；栈 `push`/`pop` | 空队列 `poll`/`peek` 返回 `null` 不抛异常 |
-| `Map` | `getOrDefault(k, 0)` / `merge(k, 1, Integer::sum)` | 计数神器 |
-| ^ | `computeIfAbsent(k, x -> new ArrayList<>()).add(v)` | 不存在自动建桶并追加元素（手动分组） |
-| ^ | `for (var e : map.entrySet())` | 同时拿 key 和 value 的标准遍历 |
+| 写法 | 一句话用途 |
+| :--- | :--- |
+| `List.of()` / `Set.of()` / `Map.of()` | 查无数据或游客态直接返回不可变空集合 |
+| `list.subList(0, size)` | 截取前 N 条（如多查 1 条判断 `hasMore` 后裁掉最后一条；它是原列表视图，要独立副本包 `new ArrayList<>(...)`） |
+| `set.contains(id)` | 平均 `O(1)` 判断在不在（点赞、拉黑判断） |
+| `list.removeIf(x -> ...)` | 按条件安全删除（替代遍历里直接 `remove`） |
 
-### 4 个必避坑
+### 常见避坑
 
-1. **`101` 与 `101L` 混用**：`Set<Long>.contains(101)` / `Map<Long, V>.get(101)` 编译不报错，但 `Integer != Long`，静默返回 `false`/`null`，务必写 `101L`。
-2. **`List<Integer>` 删元素**：`remove(1)` 按下标删；删数值 `1` 必须写 `remove(Integer.valueOf(1))`。
-3. **只读集合不可改**：`List.of()`、`Set.of()`、`Map.of()`、`stream().toList()` 调 `add`/`remove` 直接抛 `UnsupportedOperationException`。
-4. **增强 `for` 直接删报错**：遍历时调 `list.remove(x)` 抛 `ConcurrentModificationException`，改用 `list.removeIf(...)`。
-
-### `null` 行为速查（哪些直接炸 NPE）
-
-| 规则 | 涉及容器 / 方法 | 关键说明 |
-| :--- | :--- | :--- |
-| **允许 `null`** | `ArrayList` / `LinkedList`、`HashSet` / `LinkedHashSet`、`HashMap` / `LinkedHashMap`、`stream().toList()` | `HashSet` / `HashMap` 最多 1 个 `null` key（进 0 号桶），`HashMap` 允许多个 `null` value |
-| **禁止 `null`** | `TreeSet`、`TreeMap`（禁 key）、`ArrayDeque`、`PriorityQueue`、`ConcurrentHashMap`（全禁）、`List/Set/Map.of` | 要排序比较、队空语义冲突、并发判空或不可变工厂强制校验 |
-| **Stream 高发 NPE** | `Collectors.toMap(k, v)`（**value 禁 `null`**） | 如 `toMap(User::getId, User::getPhone)` 遇 `phone == null` 炸 NPE → 改存整个对象 `Function.identity()` 或用 `for` 循环 `put` |
-| ^ | `Collectors.groupingBy(k)`（**key 禁 `null`**） | 如 `groupingBy(Comment::getParentId)` 遇 `null` 炸 NPE → 先 `.filter` 或建表设 `NOT NULL DEFAULT 0`（见 [后端字段 Null 与默认值设计规约](13-后端字段Null与默认值设计规约.md)） |
+- **只读集合不可修改**：`List.of()`、`Set.of()`、`Map.of()`、`stream().toList()` 调 `add`/`remove` 直接报错。
+- **遍历删元素**：增强 `for` 里直接 `remove` 会报错，改用 `list.removeIf(...)`。
+- **`null` 雷区**：`Collectors.toMap` 的 value 和 `groupingBy` 的 key 不能为 `null`。平时建表**大部分数字列（如 `parent_id`、计数、状态）都会写 `NOT NULL DEFAULT 0` 替代 `null`**，所以很少撞坑；**不会写 `0`、必须留 `null` 的只有两类**：① 还没发生的时间（如 `pay_time`、`cancel_time`）；② 加了 `UNIQUE KEY` 的可选字段（如 `phone`、`openid`）（详见 [后端字段 Null 与默认值设计规约](13-后端字段Null与默认值设计规约.md)）。
 
 ---
 
 ## 五、Stream 速查（`java.base` → `java.util.stream`）
 
-核心铁律：**`集合.stream()` → 惰性中间操作（`filter`/`map`）→ 终止操作（`toList`/`collect`）**；不改原集合，每个流只能消费一次。
+结构：**`集合.stream()` → 中间操作（惰性）→ 终止操作（触发遍历）**；不改原集合，每个流只能消费一次。
 
-| 用途 | 直接写法 | 返回类型与要点 |
-| :--- | :--- | :--- |
-| **改形状（1 变 1）** | `users.stream().map(User::getId).toList()` | `List<Long>`（**不是 Map**，只是方法名叫 `map`；JDK 16+ `.toList()` 不可改） |
-| **过滤 / 去重** | `.filter(Objects::nonNull)` / `.collect(Collectors.toSet())` | 保序去重换 `Collectors.toCollection(LinkedHashSet::new)` |
-| **一对一查表** | `.collect(Collectors.toMap(User::getId, Function.identity(), (a, b) -> a))` | `Map<Long, User>`（1 个 key → 1 个对象；必写第 3 参防重复 key 报错） |
-| **一对多分组** | `.collect(Collectors.groupingBy(Comment::getParentId))` | `Map<Long, List<Comment>>`（1 个 key → 一组 `List`） |
-| **快速判断** | `.anyMatch(...)` / `.allMatch(...)` | `boolean`，短路求值，确定结果立刻停止 |
+| 阶段 | 方法 | 典型写法 | 结果 / 要点 |
+| :--- | :--- | :--- | :--- |
+| **中间操作** | `filter()` | `.filter(Objects::nonNull)` | 按条件筛选，不改元素类型 |
+| ^ | `map()` | `.map(User::getId)` | 转换每个元素（如 `User → Long`，**不是转 `Map`**） |
+| **终止：收集** | `toList()` | `.toList()` | `List<T>`（不可改；需修改换 `Collectors.toList()`） |
+| ^ | `toSet()` | `.collect(Collectors.toSet())` | `Set<T>`（去重；保序换 `Collectors.toCollection(LinkedHashSet::new)`） |
+| ^ | `toMap()` | `.collect(Collectors.toMap(User::getId, Function.identity(), (a, b) -> a))` | `Map<Long, User>`（必写第 3 参防重复 key 报错） |
+| ^ | `groupingBy()` | `.collect(Collectors.groupingBy(Comment::getParentId))` | `Map<Long, List<Comment>>`（按字段分组） |
+| ^ | `groupingBy()` + `counting()` | `.collect(Collectors.groupingBy(Comment::getParentId, Collectors.counting()))` | `Map<Long, Long>`（分组计数） |
+| **终止：判断** | `anyMatch()` / `allMatch()` | `.anyMatch(x -> x > 0)` | `boolean`（短路求值，确定即停） |
 
-> **`Function.identity()`**：等价于 `u -> u`，即原样返回当前元素本身（在 `toMap` 里把 `User` 自己当 value）。
-> **Stream vs `for` 循环**：一行能写完的提取、过滤、转 `Map`、分组用 Stream；多字段拼 VO、复杂判空直接写普通 `for` 循环更清楚。
+> - **一个键对应一个对象，优先考虑 `toMap()`；一个键对应一组对象，优先考虑 `groupingBy()`。**
+> - **`Function.identity()`**：等价于 `u -> u`，即原样返回当前元素本身（在 `toMap` 里把 `User` 自己当 value）。
+> - **Stream vs `for` 循环**：一行提取、过滤、转 `Map`、分组用 Stream；多字段拼 VO、复杂判空直接写普通 `for` 循环。
+
+### 遇到重复 Key 怎么办？
+
+假设用户 `101` 发了两条评论（`101 → 评论 A`、`101 → 评论 C`），按 `userId` 收集时有 3 种处理方式：
+
+1. **只要去重后的 ID**：
+```java
+List<Long> userIds = comments.stream().map(Comment::getUserId).distinct().toList();
+// 结果：[101]（注意：别直接对对象 distinct()，那是按 equals/hashCode 比整个对象）
+```
+
+2. **每个用户只留 1 条（`toMap` 加第 3 个参数）**：
+```java
+Map<Long, Comment> map = comments.stream()
+        .collect(Collectors.toMap(Comment::getUserId, Function.identity(), (oldVal, newVal) -> oldVal));
+// 结果：101 → 评论 A（不写第 3 个参数会直接报重复键异常；写 newVal 则留后来的）
+```
+
+3. **保留每个用户的全部评论（`groupingBy`）**：
+```java
+Map<Long, List<Comment>> map = comments.stream()
+        .collect(Collectors.groupingBy(Comment::getUserId));
+// 结果：101 → [评论 A, 评论 C]
+```
