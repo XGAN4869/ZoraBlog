@@ -18,6 +18,11 @@ type NoteDefinition = {
 const definitions: NoteDefinition[] = [
   { file: "java/设计模式/00-设计模式目录.md", slug: "java-design-patterns", title: "设计模式目录，先看你想改什么", summary: "按创建型、结构型和行为型，从业务问题找到合适的模式。", category: "Java", track: "写代码速查", date: "2026.12.24" },
   { file: "java/设计模式/创建型/常用创建技巧/静态工厂方法/01-OrderItem.md", slug: "java-static-factory-orderitem", title: "静态工厂方法：OrderItem 源码与工厂模式辨析", summary: "从 OrderItem.desc 看清静态工厂方法解决的构造器局限，并对照 Refactoring.Guru 分清静态创建方法、简单工厂与 GoF 工厂方法模式。", category: "Java", track: "写代码速查", date: "2026.12.24" },
+  // 后端 -> Java -> Spring 核心 & 定时任务
+  { file: "java/Spring/01-Spring-IoC扫盲：从手写new到Bean与ApplicationContext.md", slug: "java-spring-ioc-basics", title: "Spring IoC 与 Bean 核心机制", summary: "从手写 new 痛点出发，结合启动代码打通 IoC、DI、Bean、BeanFactory 与 ApplicationContext，澄清 IoC 与定时任务的关系及避坑。", category: "Java", track: "面试必看", date: "2026.12.29" },
+  { file: "java/Spring/02-SpringTask定时任务与事务拆解实战.md", slug: "java-spring-task-scheduling", title: "SpringTask 定时任务速查", summary: "破除 @Select 定时误区，总结 cron/fixedRate/fixedDelay 选型、项目 5 个定时任务与分批防死循环模板。", category: "Java", track: "写代码速查", date: "2026.12.29" },
+  // 后端 -> Java -> 工程化
+  { file: "java/工程化/01-RESTful接口参数放置与工程考量.md", slug: "java-engineering-restful-path-vs-body", title: "RESTful 接口参数设计：为什么把资源 ID 放到 @PathVariable", summary: "以 POST /comment/{noteId} 为例，从 RESTful 语义分层以及 Nginx 日志排查、监控与网关限流/拦截的工程便利性，讲清路径参数与请求体的职责边界。", category: "Java", track: "写代码速查", date: "2026.12.28" },
   // 后端 -> Java -> 写代码速查（13 篇）
   { file: "java/速查/01-Controller与Service写法速查.md", slug: "java-controller-service-cheatsheet", title: "Controller 与 Service 写法速查", summary: "五步开发顺序、Controller 常用注解、Service 返回契约与最小可抄模板。", category: "Java", track: "写代码速查", date: "2026.12.21" },
   { file: "java/速查/02-DTO分层与Jackson规范速查.md", slug: "java-dto-jackson-cheatsheet", title: "DTO 分层与 Jackson 规范速查", summary: "Form/Query/Param/Entity/Row/VO 命名表、校验与 Jackson 注解、阿里 POJO 强制规约。", category: "Java", track: "写代码速查", date: "2026.12.21" },
@@ -31,8 +36,6 @@ const definitions: NoteDefinition[] = [
   { file: "java/速查/08-Spring事务写法速查.md", slug: "java-spring-tx-cheatsheet", title: "Spring 事务写法速查", summary: "@Transactional 参数与失效坑速查、autocommit 对照及多表/FOR UPDATE 事务模板。", category: "Java", track: "写代码速查", date: "2026.12.21" },
   { file: "java/速查/09-MySQL锁并发选型速查.md", slug: "java-mysql-lock-cheatsheet", title: "MySQL 锁并发选型速查", summary: "SQL 加锁与防幻读分工、6 大并发场景选型表（抢券/限频/点赞取消/草稿/转账）与完整可抄模板及避坑反例。", category: "Java", track: "写代码速查", date: "2026.12.22" },
   { file: "java/速查/10-Redis场景与游标分页检索速查.md", slug: "java-redis-search-cheatsheet", title: "Redis 场景与游标分页检索速查", summary: "Redis 适用与禁区速查、XML/MP 复合游标分页、FULLTEXT vs LIKE 与 emoji 高亮模板。", category: "Java", track: "写代码速查", date: "2026.12.21" },
-  // 阅读进度：未看
-  { file: "java/速查/11-Spring-AOP注解与切面写法速查.md", slug: "java-spring-aop-cheatsheet", title: "Spring AOP 注解与切面写法速查", summary: "abs/aop 目录落位、5 种通知执行顺序、execution vs @annotation 选型、耗时与敏感操作审计模板及失效坑。", category: "Java", track: "写代码速查", date: "2026.12.22" },
 
   // 后端 -> Java -> 面试必看（7 篇）
   { file: "java/面试/01-Java基础集合与HashMap底层必看.md", slug: "java-interview-basics-ds", title: "Java 基础、集合与 HashMap 底层必看", summary: "向上转型多态、后端集合选型，以及 HashMap 2 的幂容量与扰动运算底层原理。", category: "Java", track: "面试必看", date: "2026.12.21" },
@@ -40,7 +43,7 @@ const definitions: NoteDefinition[] = [
   { file: "java/面试/03-InnoDB锁机制Next-Key与死锁原理.md", slug: "java-interview-innodb-locks", title: "InnoDB 锁机制、间隙锁与死锁原理必看", summary: "格子（记录锁）与空隙（间隙锁）本质区别、age > 20 幻读场景、MySQL 自动防幻读分工、Next-Key 退化与 FOR UPDATE 死锁原理。", category: "Java", track: "面试必看", date: "2026.12.22" },
   { file: "java/面试/04-后端高频架构权衡与Redis瀑布流.md", slug: "java-interview-architecture-tradeoffs", title: "后端高频架构权衡：搜索分层、冗余计数与 Redis 瀑布流", summary: "跨表排序分页反推、fans_count 反范式权衡、Redis 多版本快照瀑布流与三种版本锚点母题。", category: "Java", track: "面试必看", date: "2026.12.21" },
   { file: "java/面试/06-SQL分类DDL与DML及数据库基础必看.md", slug: "java-interview-sql-ddl-dml", title: "SQL 分类（DDL/DML）与数据库基础必看", summary: "DDL/DML/DQL 本质边界、DELETE/TRUNCATE/DROP 深度对比、ALTER 存量行影响与全栈四大数据库底座。", category: "Java", track: "面试必看", date: "2026.12.22" },
-  { file: "java/面试/07-Spring-IoC与AOP动态代理必看.md", slug: "java-interview-spring-aop", title: "Spring IoC、AOP 与动态代理必看", summary: "OOP/IoC/DI/AOP 四概念分工、AOP 7 大术语白话拆解、JDK vs CGLIB 动态代理、容器全景链路与敏感操作审计设计。", category: "Java", track: "面试必看", date: "2026.12.22" },
+  { file: "java/面试/07-Spring-IoC与AOP动态代理必看.md", slug: "java-interview-spring-aop", title: "Spring AOP 扫盲：动态代理与切面核心", summary: "横切关注点、3 个核心术语、JDK vs CGLIB 动态代理、失效根因与最简 @Around 切面模板。", category: "Java", track: "面试必看", date: "2026.12.29" },
   { file: "java/面试/08-MySQL-JOIN小表驱动大表原理.md", slug: "java-interview-mysql-join-driving-table", title: "MySQL JOIN 为什么小表驱动大表：驱动表与外层循环成本", summary: "用 Java 嵌套循环讲清驱动表与外层遍历次数少的核心原因、为什么大小要看 WHERE 过滤后的候选数据量，以及 LEFT JOIN 按业务语义选左右表的原则。", category: "Java", track: "面试必看", date: "2026.12.25" },
 
   // 后端 -> Go -> 写代码速查 / 面试必看（3 篇）
@@ -78,6 +81,7 @@ export const markdownArticles: Article[] = definitions.map(({ file, ...definitio
     cover: "notes",
     markdown,
     markdownUrl: downloads[path],
+    searchBlocks: document.searchBlocks,
     source: definition.source ?? file,
     sections: document.outline.map((heading) => ({ ...heading, paragraphs: [] })),
   };

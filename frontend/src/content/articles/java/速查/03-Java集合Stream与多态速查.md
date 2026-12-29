@@ -191,7 +191,7 @@
 
 ## 四、日常高频 API 与避坑
 
-### 真正高频的 4 个写法
+### 真正高频的 5 个写法
 
 | 写法 | 一句话用途 |
 | :--- | :--- |
@@ -199,6 +199,46 @@
 | `list.subList(0, size)` | 截取前 N 条（如多查 1 条判断 `hasMore` 后裁掉最后一条；它是原列表视图，要独立副本包 `new ArrayList<>(...)`） |
 | `set.contains(id)` | 平均 `O(1)` 判断在不在（点赞、拉黑判断） |
 | `list.removeIf(x -> ...)` | 按条件安全删除（替代遍历里直接 `remove`） |
+| `map.computeIfAbsent(k, key -> new ArrayList<>()).add(v)` | `Map` 分组写法：常用于组装评论区嵌套字段（如把二级回复按楼层分组后嵌入一级评论），key 缺失时自动建空列表并写入 Map |
+
+### `Map.computeIfAbsent` 分组写法（常用于组装嵌套结构）
+
+语法：`map.computeIfAbsent(key, key -> 默认值生成逻辑)`，把**「判空 → 新建 → 放入 Map → 取出」**四步合成一行，**常用于组装评论区楼中楼、菜单树等一对多嵌套字段**（例如先把所有二级评论按所属一级评论 `rootId` 分组，再嵌入到对应的一级评论下）：
+
+```java
+// 1. 先把所有二级回复按一级评论 ID（rootId）分组
+Map<Long, List<CommentVO>> replyMap = new HashMap<>();
+for (Comment reply : replies) {
+    replyMap
+        .computeIfAbsent(reply.getRootId(), key -> new ArrayList<>())
+        .add(toVO(reply));
+}
+
+// 2. 再把各楼层的二级回复嵌入对应的一级评论（无回复时给空列表）
+for (CommentVO root : rootComments) {
+    root.setReplies(replyMap.getOrDefault(root.getId(), List.of()));
+}
+```
+
+**执行分两步**：
+1. **查 `key`**：去 `replyMap` 里找 `reply.getRootId()` 是否存在（且值不为 `null`）：
+   - **不存在**：执行后面的 Lambda `key -> new ArrayList<>()`，新建一个空 `List`，自动 `put` 进 `replyMap` 后返回它；
+   - **已存在**：直接返回 `replyMap` 里原本的那个 `List`（不会重新创建）。
+2. **加元素**：链式调用 `.add(toVO(reply))`，把转好的 `CommentVO` 塞进返回的 `List` 中。
+
+**等价的传统 `if-else` 写法**：
+
+```java
+for (Comment reply : replies) {
+    Long rootId = reply.getRootId();
+    List<CommentVO> list = replyMap.get(rootId);
+    if (list == null) {
+        list = new ArrayList<>();
+        replyMap.put(rootId, list);
+    }
+    list.add(toVO(reply));
+}
+```
 
 ### 常见避坑
 

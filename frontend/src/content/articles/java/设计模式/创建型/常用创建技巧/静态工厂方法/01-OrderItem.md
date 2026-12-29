@@ -34,7 +34,24 @@ page.addOrder(
 
 `OrderItem` 通过静态工厂方法 `asc()`、`desc()`，将字段名和排序方向封装成统一格式的对象（免去调用方猜 `new OrderItem("like_count", false)` 里 `false` 的含义）。随后 `Page` 通过 `addOrder()` 调用集合的 `addAll()`，将这些对象按顺序添加到 `orders` 中。
 
-最终执行 [`selectPage()`](../../../../速查/04-MyBatis-Plus常用API速查.md) 时，分页拦截器读取 `orders`，将排序规则转换为 SQL 中的 `ORDER BY` 子句，交给数据库执行排序。
+最终执行 [`selectPage()`](../../../../速查/04-MyBatis-Plus常用API速查.md) 时，分页拦截器读取 `orders`，将排序规则转换为 SQL 中的 `ORDER BY` 子句，交给数据库执行排序：
+
+```java
+// 1. 构造分页对象，并通过 OrderItem 挂载排序规则
+Page<NoteComment> p = new Page<>(page, size);
+p.addOrder(OrderItem.desc("id"));
+
+// 2. 执行 selectPage：分页拦截器读取 p.orders() 自动拼上 ORDER BY id DESC LIMIT ...
+noteCommentMapper.selectPage(p, new LambdaQueryWrapper<NoteComment>()
+        .eq(NoteComment::getNoteId, noteId)
+        .eq(NoteComment::getRootId, 0L));
+
+// 3. 结果直接回填到 p 中，取出总条数和当前页列表组装 VO
+List<NoteCommentVO> records = toVOList(p.getRecords(), note, me, true);
+return NoteCommentPageVO.of(p.getTotal(), page, size, nvl(note.getCommentCount()), records);
+```
+
+> **实战对比**：排序字段固定时，业务里也常直接写在 `LambdaQueryWrapper` 上（`.orderByDesc(NoteComment::getId)`），避免手写字符串列名；需要按前端传参动态组装多列排序时，用 `p.addOrder(OrderItem.desc(...))` 更灵活。（顺便一提，上面代码里的 `NoteCommentPageVO.of(...)` 同样是典型的静态工厂方法。）
 
 **本质就是**：`OrderItem` 负责描述规则，`ArrayList` 负责存储规则，`Page` 负责管理规则，分页拦截器负责翻译规则，数据库负责执行规则。
 

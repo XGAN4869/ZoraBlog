@@ -1,4 +1,5 @@
 import { markdownArticles } from "./notes";
+import type { MarkdownSearchBlock } from "../lib/markdown";
 
 export type ArticleTrack = "写代码速查" | "面试必看";
 
@@ -14,6 +15,7 @@ export type Article = {
   sections: { heading: string; paragraphs: string[]; code?: string; level?: number }[];
   markdown?: string;
   markdownUrl?: string;
+  searchBlocks?: MarkdownSearchBlock[];
   source?: string;
 };
 
@@ -212,19 +214,131 @@ export const categories = [
   "手记",
 ];
 
-export function filterArticles(query: string, category = "全部") {
+export type ArticleSearchHit = {
+  article: Article;
+  snippet: string;
+  heading?: string;
+  sectionId?: string;
+};
+
+function articleSearchBlocks(article: Article): MarkdownSearchBlock[] {
+  if (article.searchBlocks?.length) return article.searchBlocks;
+  const blocks: MarkdownSearchBlock[] = [];
+  article.sections.forEach((section, index) => {
+    const sectionId = `section-${index}`;
+    if (section.heading) {
+      blocks.push({ heading: section.heading, sectionId, text: section.heading, isHeading: true });
+    }
+    for (const paragraph of section.paragraphs) {
+      const cleaned = paragraph.replace(/\s+/g, " ").trim();
+      if (cleaned) blocks.push({ heading: section.heading, sectionId, text: cleaned });
+    }
+    if (section.code) {
+      const cleaned = section.code.replace(/\s+/g, " ").trim();
+      if (cleaned) blocks.push({ heading: section.heading, sectionId, text: cleaned });
+    }
+  });
+  return blocks;
+}
+
+function buildSnippet(text: string, keyword: string, maxLength = 96): string {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (!normalized) return "";
+  const lower = normalized.toLocaleLowerCase();
+  const hitIndex = keyword ? lower.indexOf(keyword) : -1;
+
+  if (hitIndex === -1) {
+    return normalized.length > maxLength
+      ? `${normalized.slice(0, maxLength).trimEnd()}…`
+      : normalized;
+  }
+
+  const lead = 24;
+  const start = Math.max(0, hitIndex - lead);
+  const end = Math.min(normalized.length, start + maxLength);
+  const adjustedStart = end - start < maxLength ? Math.max(0, end - maxLength) : start;
+  const excerpt = normalized.slice(adjustedStart, end).trim();
+  return `${adjustedStart > 0 ? "…" : ""}${excerpt}${end < normalized.length ? "…" : ""}`;
+}
+
+export function searchArticles(query: string, category = "全部"): ArticleSearchHit[] {
   const keyword = query.trim().toLocaleLowerCase();
-  const matching = articles.filter(
-    (article) =>
-      (category === "全部" || article.category === category) &&
-      `${article.title} ${article.summary} ${article.category} ${article.track ?? ""} ${article.markdown ?? ""}`
-        .toLocaleLowerCase()
-        .includes(keyword),
+  const scoped = articles.filter(
+    (article) => category === "全部" || article.category === category,
   );
-  if (!keyword) return matching;
-  // Prefer direct title/summary matches over an incidental mention in the body.
-  const relevance = (article: Article) => article.title.toLocaleLowerCase().includes(keyword) ? 3
-    : article.summary.toLocaleLowerCase().includes(keyword) ? 2
-    : article.category.toLocaleLowerCase().includes(keyword) ? 1 : 0;
-  return matching.sort((a, b) => relevance(b) - relevance(a));
+
+  if (!keyword) {
+    return scoped.map((article) => ({
+      article,
+      snippet: buildSnippet(article.summary, "", 80),
+    }));
+  }
+
+  const scored: Array<ArticleSearchHit & { score: number }> = [];
+
+  for (const article of scoped) {
+    const titleHit = article.title.toLocaleLowerCase().includes(keyword);
+    const summaryHit = article.summary.toLocaleLowerCase().includes(keyword);
+    const categoryHit =
+      article.category.toLocaleLowerCase().includes(keyword) ||
+      (article.track ?? "").toLocaleLowerCase().includes(keyword);
+
+    const blocks = articleSearchBlocks(article);
+    const bodyHit = blocks.find(
+      (block) => !block.isHeading && block.text.toLocaleLowerCase().includes(keyword),
+    );
+    const headingHit = blocks.find(
+      (block) => block.isHeading && block.text.toLocaleLowerCase().includes(keyword),
+    );
+    const rawMarkdownHit =
+      !bodyHit &&
+      !headingHit &&
+      (article.markdown ?? "").toLocaleLowerCase().includes(keyword);
+
+    if (!titleHit && !summaryHit && !categoryHit && !bodyHit && !headingHit && !rawMarkdownHit) {
+      continue;
+    }
+
+    const matchedBlock = bodyHit ?? headingHit;
+    const snippetSource = bodyHit
+      ? bodyHit.text
+      : summaryHit
+        ? article.summary
+        : headingHit
+          ? headingHit.text
+          : article.summary || blocks[0]?.text || "";
+
+    const score = titleHit
+      ? 4
+      : headingHit
+        ? 3
+        : summaryHit
+          ? 2.5
+          : bodyHit
+            ? 2
+            : categoryHit
+              ? 1
+              : 0.5;
+
+    scored.push({
+      article,
+      snippet: buildSnippet(snippetSource, keyword),
+      heading: matchedBlock?.heading,
+      sectionId: matchedBlock?.sectionId,
+      score,
+    });
+  }
+
+  return scored
+    .sort((a, b) => b.score - a.score)
+    .map(({ article, snippet, heading, sectionId }) => ({
+      article,
+      snippet,
+      heading,
+      sectionId,
+    }));
+}
+
+export function filterArticles(query: string, category = "全部") {
+  return searchArticles(query, category).map((hit) => hit.article);
 }

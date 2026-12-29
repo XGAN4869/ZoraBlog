@@ -12,6 +12,37 @@ function textOf(node: Nodes): string {
   return "";
 }
 
+function inlinePlainText(node: Nodes): string {
+  if (node.type === "image") return node.alt ?? "";
+  if (node.type === "code" && (node.lang === "drawio" || node.lang === "svg")) return "";
+  if (node.type === "tableRow") {
+    return node.children
+      .map(inlinePlainText)
+      .filter((cell) => cell && cell !== "^")
+      .join(" · ");
+  }
+  if (node.type === "table") {
+    return node.children.map(inlinePlainText).filter(Boolean).join(" / ");
+  }
+  if (node.type === "list" || node.type === "blockquote") {
+    return node.children.map(inlinePlainText).filter(Boolean).join(" ");
+  }
+  if ("value" in node) return node.value;
+  if ("children" in node) return node.children.map(inlinePlainText).join("");
+  return "";
+}
+
+function normalizeSearchText(raw: string): string {
+  return raw.replace(/\s+/g, " ").trim();
+}
+
+export type MarkdownSearchBlock = {
+  heading?: string;
+  sectionId?: string;
+  text: string;
+  isHeading?: boolean;
+};
+
 function visitHeadings(node: Nodes, visit: (heading: Heading) => void) {
   if (node.type === "heading" && textOf(node).trim()) visit(node);
   if ("children" in node) node.children.forEach((child) => visitHeadings(child, visit));
@@ -28,11 +59,69 @@ export function markdownDocument(markdown: string, title?: string) {
   const tree = parser.parse(markdown);
   removeDocumentTitle(tree, title);
   const outline: { heading: string; level: number }[] = [];
-  visitHeadings(tree, (node) => outline.push({ heading: textOf(node).trim(), level: node.depth }));
+  const headingIds = new Map<Heading, string>();
+  visitHeadings(tree, (node) => {
+    headingIds.set(node, `section-${outline.length}`);
+    outline.push({ heading: textOf(node).trim(), level: node.depth });
+  });
+
+  const searchBlocks: MarkdownSearchBlock[] = [];
+  let currentHeading: string | undefined;
+  let currentSectionId: string | undefined;
+
+  function collectBlocks(node: Nodes) {
+    if (node.type === "heading") {
+      const headingText = normalizeSearchText(textOf(node));
+      if (headingText) {
+        currentHeading = headingText;
+        currentSectionId = headingIds.get(node);
+        searchBlocks.push({
+          heading: currentHeading,
+          sectionId: currentSectionId,
+          text: headingText,
+          isHeading: true,
+        });
+      }
+      return;
+    }
+    if (node.type === "code" && (node.lang === "drawio" || node.lang === "svg")) {
+      return;
+    }
+    if (node.type === "html") {
+      return;
+    }
+    if (
+      node.type === "paragraph" ||
+      node.type === "code" ||
+      node.type === "tableRow" ||
+      node.type === "listItem"
+    ) {
+      const cleaned = normalizeSearchText(inlinePlainText(node));
+      if (cleaned) {
+        searchBlocks.push({
+          heading: currentHeading,
+          sectionId: currentSectionId,
+          text: cleaned,
+        });
+      }
+      return;
+    }
+    if ("children" in node) {
+      node.children.forEach(collectBlocks);
+    }
+  }
+
+  tree.children.forEach(collectBlocks);
+
   const text = textOf(tree);
   const chinese = text.match(/\p{Script=Han}/gu)?.length ?? 0;
   const words = text.match(/[a-zA-Z0-9]+/g)?.length ?? 0;
-  return { outline, text, readTime: Math.max(1, Math.ceil(chinese / 400 + words / 200)) };
+  return {
+    outline,
+    searchBlocks,
+    text,
+    readTime: Math.max(1, Math.ceil(chinese / 400 + words / 200)),
+  };
 }
 
 // The outline and renderer use the same AST traversal, including nested headings.

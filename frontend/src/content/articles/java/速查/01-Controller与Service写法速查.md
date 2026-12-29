@@ -10,19 +10,23 @@
 | 4. 自顶向下填肉 | 顺注释写主干（子逻辑先调 `private` 占位），再补实现 | `ServiceImpl` |
 | 5. 联调边界 | 查游客白名单，测空结果、末页游标、权限/拉黑、非法入参 | `WebMvcConfig` / 接口测试 |
 
-## Controller 常用注解速查
+## 常用注解按归属速查
 
-| 注解 | 作用 | 常用写法 |
-| :--- | :--- | :--- |
-| `@RestController` | 标识接口层，返回值自动经 Jackson 序列化为 JSON | 标在类上（`= @Controller + @ResponseBody`） |
-| `@RequestMapping` | 类级别公共路由前缀 | `@RequestMapping("/api/note")` |
-| `@RequiredArgsConstructor` | Lombok 为所有 `final` 字段生成构造器（推荐构造器注入） | 替代 `@Autowired` 字段注入 |
-| `@GetMapping` / `@PostMapping` / `@PutMapping` / `@DeleteMapping` | 对齐 HTTP 动词（查 / 增 / 改 / 删） | `@GetMapping("/{id}")` |
-| `@PathVariable` | 取 URL 路径变量 | `detail(@PathVariable Long id)` |
-| `@RequestBody @Valid` | 接 JSON 请求体并触发参数校验 | `create(@RequestBody @Valid NotePublishForm form)` |
-| `@RequestParam` | 取 URL 少个查询参数 | `@RequestParam(defaultValue = "20") Integer size` |
-| `@Valid @ModelAttribute` | 接 URL 多个查询参数并触发校验（封装成 `Query`） | `search(@Valid @ModelAttribute SearchQuery query)` |
-| `@Tag` / `@Operation` | SpringDoc（OpenAPI）接口分组与方法说明 | `@Tag(name = "笔记")` / `@Operation(summary = "详情")` |
+> 写一个接口会同时用到 5 类注解，只有前两行负责把类放进 Spring IoC 容器，其余分别管路由、接参、生成代码、校验和文档。
+
+| 归属 | 注解 | 作用 | 常用写法 |
+| :--- | :--- | :--- | :--- |
+| **Spring IoC** | `@Service` | 把业务实现类注册成容器 Bean | 标在 `XxxServiceImpl` 类上 |
+| **Spring IoC + MVC** | `@RestController` | 注册接口 Bean（`@Controller`）+ 返回值转 JSON（`@ResponseBody`） | 标在 `XxxController` 类上 |
+| **Spring MVC（路由）** | `@RequestMapping` | 类级别公共路由前缀 | `@RequestMapping("/api/note")` |
+| **Spring MVC（路由）** | `@GetMapping` / `@PostMapping` / `@PutMapping` / `@DeleteMapping` | 对齐 HTTP 动词（查 / 增 / 改 / 删） | `@GetMapping("/{id}")` |
+| **Spring MVC（接参）** | `@PathVariable` | 取 URL 路径变量 | `detail(@PathVariable Long id)` |
+| **Spring MVC（接参）** | `@RequestBody` | 接 JSON 请求体反序列化为对象 | `create(@RequestBody @Valid NotePublishForm form)` |
+| **Spring MVC（接参）** | `@RequestParam` | 取 URL 少量查询参数 | `@RequestParam(defaultValue = "20") Integer size` |
+| **Spring MVC（接参）** | `@ModelAttribute` | 接 URL 多个查询参数封装成 `Query` | `search(@Valid @ModelAttribute SearchQuery query)` |
+| **Lombok（编译期）** | `@RequiredArgsConstructor` | 为 `final` 字段生成构造方法，供 Spring 做构造器注入 | 标在类上，替代字段 `@Autowired` |
+| **参数校验** | `@Valid` | 触发入参对象上的 `@NotBlank` / `@Size` 等校验 | 配合 `@RequestBody` 或 `@ModelAttribute` |
+| **接口文档** | `@Tag` / `@Operation` | SpringDoc（OpenAPI）接口分组与方法说明，不影响运行 | `@Tag(name = "笔记")` / `@Operation(summary = "详情")` |
 
 ## Service 返回契约速查
 

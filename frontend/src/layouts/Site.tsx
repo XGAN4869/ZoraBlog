@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowUpRight, BookOpen, ChevronDown, LogOut, Menu, Search, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
@@ -30,7 +30,7 @@ import {
 import { useHeaderWinterSkin } from "@/hooks/use-header-winter-skin";
 import { AnimatedThemeToggler } from "@/registry/magicui/animated-theme-toggler";
 import { articleModules, categoryArticles, categoryGroups } from "@/data/navigation";
-import { articles, filterArticles } from "@/data/articles";
+import { articles, searchArticles, type ArticleSearchHit } from "@/data/articles";
 import "./Site.css";
 
 const oauthErrors: Record<string, string> = {
@@ -87,8 +87,8 @@ function Header({ onSearch }: { onSearch: () => void }) {
           className="search-trigger"
           onClick={onSearch}
           aria-label="搜索文章"
-          aria-keyshortcuts="Control+K Meta+K"
-          title="搜索文章（Ctrl+K）"
+          aria-keyshortcuts="Enter Control+K Meta+K"
+          title="搜索文章（Enter / Ctrl+K）"
         >
           <Search />
           <span>搜索</span>
@@ -176,6 +176,35 @@ function Header({ onSearch }: { onSearch: () => void }) {
   );
 }
 
+function highlightKeyword(text: string, query: string): ReactNode {
+  const keyword = query.trim();
+  if (!keyword) return text;
+  const lowerText = text.toLocaleLowerCase();
+  const lowerKey = keyword.toLocaleLowerCase();
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  let matchIndex = lowerText.indexOf(lowerKey, cursor);
+
+  while (matchIndex !== -1) {
+    if (matchIndex > cursor) {
+      parts.push(text.slice(cursor, matchIndex));
+    }
+    const end = matchIndex + keyword.length;
+    parts.push(
+      <mark key={matchIndex} className="search-highlight">
+        {text.slice(matchIndex, end)}
+      </mark>,
+    );
+    cursor = end;
+    matchIndex = lowerText.indexOf(lowerKey, cursor);
+  }
+
+  if (cursor < text.length) {
+    parts.push(text.slice(cursor));
+  }
+  return parts;
+}
+
 function SearchDialog({
   open,
   setOpen,
@@ -184,31 +213,73 @@ function SearchDialog({
   setOpen: (open: boolean) => void;
 }) {
   const [query, setQuery] = useState("");
-  const results = filterArticles(query);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const itemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const trimmedQuery = query.trim();
+  const results = searchArticles(query);
+  const safeActiveIndex = Math.min(activeIndex, Math.max(0, results.length - 1));
   const navigate = useNavigate();
+
+  function targetUrl(hit: ArticleSearchHit) {
+    return trimmedQuery && hit.sectionId
+      ? `/articles/${hit.article.slug}#${hit.sectionId}`
+      : `/articles/${hit.article.slug}`;
+  }
+
+  function openHit(hit: ArticleSearchHit) {
+    setOpen(false);
+    navigate(targetUrl(hit));
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setActiveIndex(0);
+        setOpen(next);
+      }}
+    >
       <DialogContent
         className="search-dialog"
         aria-describedby="search-description"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          inputRef.current?.focus();
+        }}
       >
         <DialogHeader>
           <DialogTitle>搜索文章</DialogTitle>
           <DialogDescription id="search-description" className="sr-only">
-            搜索博客文章
+            搜索博客文章标题与正文内容
           </DialogDescription>
         </DialogHeader>
         <div className="search-field">
           <Search />
           <Input
+            ref={inputRef}
             aria-label="搜索文章"
             placeholder="搜索文章、技术或关键词…"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActiveIndex(0);
+            }}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && results[0]) {
-                setOpen(false);
-                navigate(`/articles/${results[0].slug}`);
+              if (event.nativeEvent.isComposing) return;
+              if (event.key === "ArrowDown" && results.length) {
+                event.preventDefault();
+                const next = (safeActiveIndex + 1) % results.length;
+                setActiveIndex(next);
+                itemRefs.current[next]?.scrollIntoView({ block: "nearest" });
+              } else if (event.key === "ArrowUp" && results.length) {
+                event.preventDefault();
+                const next = (safeActiveIndex - 1 + results.length) % results.length;
+                setActiveIndex(next);
+                itemRefs.current[next]?.scrollIntoView({ block: "nearest" });
+              } else if (event.key === "Enter" && results[safeActiveIndex]) {
+                event.preventDefault();
+                openHit(results[safeActiveIndex]);
               }
             }}
           />
@@ -217,7 +288,11 @@ function SearchDialog({
               variant="ghost"
               size="icon"
               aria-label="清空搜索"
-              onClick={() => setQuery("")}
+              onClick={() => {
+                setQuery("");
+                setActiveIndex(0);
+                inputRef.current?.focus();
+              }}
             >
               <X />
             </Button>
@@ -225,17 +300,30 @@ function SearchDialog({
         </div>
         <div className="search-results">
           {results.length ? (
-            results.map((article) => (
+            results.map((hit, index) => (
               <Link
-                key={article.slug}
-                to={`/articles/${article.slug}`}
+                key={hit.article.slug}
+                ref={(element) => {
+                  itemRefs.current[index] = element;
+                }}
+                to={targetUrl(hit)}
+                className={index === safeActiveIndex ? "is-active" : undefined}
+                onMouseEnter={() => setActiveIndex(index)}
                 onClick={() => setOpen(false)}
               >
                 <BookOpen />
-                <div>
-                  <span>{article.title}</span>
-                  <small>
-                    {article.category} · {article.readTime} 分钟
+                <div className="search-result-body">
+                  <span className="search-result-title">
+                    {highlightKeyword(hit.article.title, query)}
+                  </span>
+                  {hit.snippet && (
+                    <p className="search-result-snippet">
+                      {highlightKeyword(hit.snippet, query)}
+                    </p>
+                  )}
+                  <small className="search-result-meta">
+                    {hit.article.category} · {hit.article.readTime} 分钟
+                    {trimmedQuery && hit.heading ? ` · ${hit.heading}` : ""}
                   </small>
                 </div>
                 <ArrowUpRight />
@@ -247,6 +335,12 @@ function SearchDialog({
               <p>还没有找到相关文章</p>
             </div>
           )}
+        </div>
+        <div className="search-footer">
+          <span>
+            {trimmedQuery ? `找到 ${results.length} 篇匹配` : "支持搜索标题与正文内容"}
+          </span>
+          <span>↑↓ 选择 · Enter 打开 · Esc 关闭</span>
         </div>
       </DialogContent>
     </Dialog>
@@ -284,6 +378,28 @@ export function Site({ children }: { children: ReactNode }) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setSearchOpen((value) => !value);
+        return;
+      }
+      if (
+        event.key === "Enter" &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !event.shiftKey &&
+        !event.isComposing
+      ) {
+        if (document.querySelector('[role="dialog"]')) return;
+        const target = event.target;
+        if (
+          target instanceof HTMLElement &&
+          target.closest(
+            'a, button, input, textarea, select, summary, [contenteditable="true"], [role="button"], [role="link"], [role="menuitem"], [role="tab"], [role="dialog"]',
+          )
+        ) {
+          return;
+        }
+        event.preventDefault();
+        setSearchOpen(true);
       }
     };
     window.addEventListener("keydown", handleKey);

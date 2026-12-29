@@ -23,10 +23,22 @@ const javaTopics = [
     slugs: ["java-design-patterns", "java-static-factory-orderitem"],
   },
   {
-    label: "Spring 与接口开发",
-    intro: "沿一次请求认识分层和数据转换，再看代理如何让切面与事务生效。",
-    slugs: ["java-controller-service-cheatsheet", "java-dto-jackson-cheatsheet",
-      "java-interview-spring-aop", "java-spring-aop-cheatsheet", "java-spring-tx-cheatsheet"],
+    label: "Spring 核心",
+    intro: "先用 IoC 理解对象谁来造，再用 AOP 看懂代理外衣如何让事务和切面生效。",
+    slugs: [
+      "java-spring-ioc-basics",
+      "java-interview-spring-aop",
+    ],
+  },
+  {
+    label: "Spring Boot 开发",
+    intro: "日常写业务最常用的四块：接口分层、DTO 序列化、声明式事务与定时任务。",
+    slugs: [
+      "java-controller-service-cheatsheet",
+      "java-dto-jackson-cheatsheet",
+      "java-spring-tx-cheatsheet",
+      "java-spring-task-scheduling",
+    ],
   },
   {
     label: "MyBatis",
@@ -45,6 +57,11 @@ const javaTopics = [
     label: "搜索与 Redis 实战",
     intro: "把排序、分页和缓存用到用户搜索与首页推荐中。",
     slugs: ["java-redis-search-cheatsheet", "java-interview-architecture-tradeoffs"],
+  },
+  {
+    label: "工程化",
+    intro: "围绕接口设计规范、日志排查与网关治理，记下后端项目里为什么这样拆。",
+    slugs: ["java-engineering-restful-path-vs-body"],
   },
 ];
 
