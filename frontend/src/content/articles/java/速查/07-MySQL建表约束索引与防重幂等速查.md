@@ -16,7 +16,51 @@
 | :--- | :--- |
 | **列顺序口诀** | **等值（`=`）放前面，范围（`>` / `<`）与排序（`ORDER BY`）放后面** |
 | **常见失效** | 违背最左前缀、左模糊 `%x`、索引列做函数/计算、隐式类型转换、`OR` 一侧无索引 |
-| **`EXPLAIN` 盯 4 列** | `type`（目标 `const/ref/range`，警惕 `ALL`）、`key`（命中索引）、`rows`（扫描行）、`Extra`（`Using index` 好，警惕 `Using filesort`） |
+| **`EXPLAIN` 盯 5 列** | `select_type`（警惕 `DEPENDENT SUBQUERY`）、`type`（`const/ref/range` 好，警惕 `ALL`）、`key`（实际命中索引）、`rows`（预估扫描行）、`Extra`（`Using index` 好，警惕 `Using filesort` / `Using temporary`） |
+
+### 后端日常用 `EXPLAIN` 排查：直接看真实操作
+
+> **`EXPLAIN` 绝不写进 Flyway 或 Java 代码！** 它是你在 Navicat / MySQL 命令行里手动跑一下、看完就关的检查命令。
+
+**第 1 步：去 IDEA 控制台抄真正发给 MySQL 的 SQL**（XML 和 `LambdaQueryWrapper` 都会打出来）
+
+```text
+# 下面 3 行是没开 @Transactional 时的常规连接池信息，完全正常，直接跳过不看：
+Creating a new SqlSession
+SqlSession [...] was not registered for synchronization because synchronization is not active
+JDBC Connection [...] will not be managed by Spring
+
+# 只看带箭头的这 3 行！
+==>  Preparing: SELECT id FROM tb_user WHERE status = 3 AND deleted = 0 AND cancel_effective_time <= ? ORDER BY id LIMIT ?
+==> Parameters: 2026-12-29T14:25:30(LocalDateTime), 100(Integer)   # 按顺序对应上面的两个 ?
+<==      Total: 0                                                  # 这次查出 0 行
+```
+
+**第 2 步：把 `?` 换成具体值，贴到 `mysql>` 命令行或 Navicat，前面加个 `EXPLAIN` 回车**
+
+```sql
+EXPLAIN
+SELECT id FROM tb_user
+WHERE status = 3 AND deleted = 0
+  AND cancel_effective_time <= '2026-12-29 14:25:30'
+ORDER BY id LIMIT 100;
+```
+
+**第 3 步：直接看 MySQL 返回的体检表**
+
+```text
++----+-------------+---------+-------+----------------------------+------------+------+------------------------------------+
+| id | select_type | table   | type  | possible_keys              | key        | rows | Extra                              |
++----+-------------+---------+-------+----------------------------+------------+------+------------------------------------+
+|  1 | SIMPLE      | tb_user | range | idx_status,idx_cancel,...  | idx_status |    8 | Using index condition; Using where |
++----+-------------+---------+-------+----------------------------+------------+------+------------------------------------+
+```
+
+- **`select_type`**：`SIMPLE` 表示简单单表查；如果看到 **`DEPENDENT SUBQUERY`**，说明外层每查出一行、内层子查询都要循环重跑一次，数据量大时会慢。
+- **`type`**（性能 `const > ref > range > index > ALL`）：这里是 `range`（走了索引范围扫，健康）；出现 **`ALL`** 就是全表扫描，得加索引或改 SQL。
+- **`key` & `rows`**：实际命中了 `idx_status`，预计只扫 **8 行**（非常轻）。
+- **`Extra`**：没有出现 `Using filesort`（额外排序），说明 `ORDER BY id` 顺着索引直接就排好了。
+- 右下角常见的 `1 row in set (0.85 sec)` 只是连远程库的网络耗时，`EXPLAIN` 没真的跑查询。
 
 ### 索引设计与多步查询 4 条铁律
 

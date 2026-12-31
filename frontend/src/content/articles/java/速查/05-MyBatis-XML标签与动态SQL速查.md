@@ -56,7 +56,7 @@ public class SearchServiceImpl implements SearchService {
 | `<sql id="x">` + `<include refid="x"/>` | 抽取复用公共条件（如可见性、拉黑过滤） | 含 `OR` 时外层务必包 `AND ( ... )` |
 | `<if test="p.me != null">` | 可叠加条件判断 | 多条 `<if>` 可同时生效 |
 | `<choose>` / `<when>` / `<otherwise>` | 互斥单选（类似 `if / else if / else`） | 全文检索 vs `LIKE` 分支 |
-| `<foreach>` | 拼接 `IN (...)` 集合 | Java 层须先判空，防生成 `IN ()` |
+| `<foreach>` | 拼接 `IN (...)` 集合（**仅负责拼 SQL 字符串，不是循环执行 SQL**） | JDBC 一个 `?` 只能绑一个值，故须展开为 `(?, ?)`；Java 层须先判空，防生成 `IN ()` 报语法错 |
 | `&lt;` / `&gt;` / `&lt;=` | XML 内小于/大于转义 | 直接写 `<` 会破坏 XML 标签解析 |
 
 ## 手写 XML 时 MP 注解失效清单
@@ -122,3 +122,37 @@ public class SearchServiceImpl implements SearchService {
 
 </mapper>
 ```
+
+## 经典难点：相关子查询（MySQL 5.7 分组取前 N 条）
+
+MySQL 5.7 不支持 `ROW_NUMBER() OVER (...)` 窗口函数，查「一批主评论各自最早的前 `limit` 条预览回复」常会见到这种写法：
+
+```xml
+<select id="selectPreviewReplies" resultType="com.community.web.v1.note.domain.NoteComment">
+    SELECT c.* FROM tb_note_comment c
+    WHERE c.deleted = 0 AND c.root_id IN
+    <foreach collection="rootIds" item="rootId" open="(" separator="," close=")">
+        #{rootId}
+    </foreach>
+    AND (SELECT COUNT(*) FROM tb_note_comment c2
+         WHERE c2.root_id = c.root_id AND c2.deleted = 0
+           AND c2.id &lt;= c.id) &lt;= #{limit}
+    ORDER BY c.root_id, c.id
+</select>
+```
+
+### 拆解两个最容易混淆的点
+
+1. **`<foreach>` 不循环跑 SQL**：它只在发给 MySQL 前拼出一条静态 SQL `AND c.root_id IN (?, ?)`。
+2. **为什么里层会逐行重复算**：里层 `WHERE` 引用了外层当前行字段 `c.root_id` 和 `c.id`，这叫**相关子查询（`DEPENDENT SUBQUERY`）**。MySQL 逻辑上必须**逐行**拿外层 `c` 代入里层，数“同组 `root_id` 下比自己 `id` 小或相等的有效行有几条”（即算自己在组内排第几），等价于双层 `for` 循环。
+   *(注意：`<= #{limit}` 里的 `limit` 只是普通整数参数名，不是 SQL 分页关键字 `LIMIT`。)*
+
+### 3 行数据手工演练（入参 `rootIds=[100, 200]`，`limit=1`）
+
+| 外层行 `c` (`id, root_id, content`) | 代入子查询数同组 `c2.id <= c.id` | `COUNT(*)`（组内排名） | 是否 `<= 1` |
+| :--- | :--- | :-: | :-: |
+| `1, 100, 沙发` | `{id=1}` | 1 | ✅ 保留 |
+| `2, 100, 板凳` | `{id=1, id=2}` | 2 | ❌ 踢掉 |
+| `3, 200, 另一条的沙发` | `{id=3}`（跨组不计入） | 1 | ✅ 保留 |
+
+> **性能提醒**：外层命中行数很大时，相关子查询会被反复 `loop` 执行；若升级至 **MySQL 8.0+**，优先改写为 `ROW_NUMBER() OVER (PARTITION BY root_id ORDER BY id)` 窗口函数。

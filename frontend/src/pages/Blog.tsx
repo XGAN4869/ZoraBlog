@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, Route } from "lucide-react";
 import { categories } from "@/data/articles";
-import { categoryGroups, readingArticles, TRACK_ORDER, type ArticleGroup } from "@/data/navigation";
+import { allCatalogClusters, categoryGroups, readingArticles, TRACK_ORDER, type ArticleGroup } from "@/data/navigation";
 import { guideTitle, searchGuide } from "@/data/reading";
 import "./Blog.css";
 
@@ -11,9 +11,19 @@ export function Blog() {
   const track = TRACK_ORDER.find((item) => item === params.get("track"));
   const available = readingArticles.filter((item) => category === "全部" || item.category === category);
   const filtered = available.filter((item) => !track || item.track === track);
-  const groups = categories.slice(1).flatMap<ArticleGroup>((label) =>
-    label === "Java" ? categoryGroups(label) : [{ label, articles: available.filter((a) => a.category === label) }],
-  );
+  const groups: ArticleGroup[] =
+    category === "全部"
+      ? [
+          ...categoryGroups("Java"),
+          ...allCatalogClusters.map(({ label, intro, categories: clusterCategories }) => ({
+            label,
+            intro,
+            articles: available.filter((a) => clusterCategories.includes(a.category)),
+          })),
+        ]
+      : category === "Java"
+        ? categoryGroups("Java")
+        : [{ label: category, articles: available }];
   return (
     <main className="catalog shell">
       <header className="catalog-title">

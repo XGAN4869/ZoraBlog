@@ -16,16 +16,18 @@ type NoteDefinition = {
 };
 
 const definitions: NoteDefinition[] = [
+  { file: "java/基础/01-Java面向对象基础：is-a与has-a.md", slug: "java-oop-is-a-vs-has-a", title: "Java 面向对象基础：is-a 与 has-a", summary: "分清 extends/implements（is-a，支持父类型赋值）与成员变量组合（has-a），结合 Spring DI、AOP 代理与集合写法串联记忆。", category: "Java", track: "面试必看", date: "2026.12.30" },
   { file: "java/设计模式/00-设计模式目录.md", slug: "java-design-patterns", title: "设计模式目录，先看你想改什么", summary: "按创建型、结构型和行为型，从业务问题找到合适的模式。", category: "Java", track: "写代码速查", date: "2026.12.24" },
-  { file: "java/设计模式/创建型/常用创建技巧/静态工厂方法/01-OrderItem.md", slug: "java-static-factory-orderitem", title: "静态工厂方法：OrderItem 源码与工厂模式辨析", summary: "从 OrderItem.desc 看清静态工厂方法解决的构造器局限，并对照 Refactoring.Guru 分清静态创建方法、简单工厂与 GoF 工厂方法模式。", category: "Java", track: "写代码速查", date: "2026.12.24" },
+  { file: "java/设计模式/创建型/常用创建技巧/静态工厂方法/01-OrderItem.md", slug: "java-static-factory-orderitem", title: "静态工厂方法：把 new 封装起来", summary: "用对比图和 OrderItem.desc / PayProcessor 实例讲清静态工厂方法如何封装 new、统一修改、降耦合与语义化命名。", category: "Java", track: "写代码速查", date: "2026.12.24" },
   // 后端 -> Java -> Spring 核心 & 定时任务
   { file: "java/Spring/01-Spring-IoC扫盲：从手写new到Bean与ApplicationContext.md", slug: "java-spring-ioc-basics", title: "Spring IoC 与 Bean 核心机制", summary: "从手写 new 痛点出发，结合启动代码打通 IoC、DI、Bean、BeanFactory 与 ApplicationContext，澄清 IoC 与定时任务的关系及避坑。", category: "Java", track: "面试必看", date: "2026.12.29" },
   { file: "java/Spring/02-SpringTask定时任务与事务拆解实战.md", slug: "java-spring-task-scheduling", title: "SpringTask 定时任务速查", summary: "破除 @Select 定时误区，总结 cron/fixedRate/fixedDelay 选型、项目 5 个定时任务与分批防死循环模板。", category: "Java", track: "写代码速查", date: "2026.12.29" },
   // 后端 -> Java -> 工程化
   { file: "java/工程化/01-RESTful接口参数放置与工程考量.md", slug: "java-engineering-restful-path-vs-body", title: "RESTful 接口参数设计：为什么把资源 ID 放到 @PathVariable", summary: "以 POST /comment/{noteId} 为例，从 RESTful 语义分层以及 Nginx 日志排查、监控与网关限流/拦截的工程便利性，讲清路径参数与请求体的职责边界。", category: "Java", track: "写代码速查", date: "2026.12.28" },
+  { file: "java/工程化/02-SpringBoot项目配置全景速查.md", slug: "java-engineering-springboot-config", title: "Spring Boot 项目配置全景速查", summary: "厘清 pom.xml、application.properties/yml、多环境 Profile、Flyway 与 MyBatis 配置分工，梳理 7 大高频配置板块、@Value/@ConfigurationProperties 读取方式与 4 条避坑红线。", category: "Java", track: "写代码速查", date: "2026.12.31" },
   // 后端 -> Java -> 写代码速查（13 篇）
   { file: "java/速查/01-Controller与Service写法速查.md", slug: "java-controller-service-cheatsheet", title: "Controller 与 Service 写法速查", summary: "五步开发顺序、Controller 常用注解、Service 返回契约与最小可抄模板。", category: "Java", track: "写代码速查", date: "2026.12.21" },
-  { file: "java/速查/02-DTO分层与Jackson规范速查.md", slug: "java-dto-jackson-cheatsheet", title: "DTO 分层与 Jackson 规范速查", summary: "Form/Query/Param/Entity/Row/VO 命名表、校验与 Jackson 注解、阿里 POJO 强制规约。", category: "Java", track: "写代码速查", date: "2026.12.21" },
+  { file: "java/速查/02-DTO分层与Jackson规范速查.md", slug: "java-dto-jackson-cheatsheet", title: "DTO 分层与 Jackson 规范速查", summary: "JSON 与 Jackson 定义区分、Form/Query/Param/Entity/Row/VO 命名表、校验与 Jackson 注解、阿里 POJO 强制规约。", category: "Java", track: "写代码速查", date: "2026.12.21" },
   { file: "java/速查/03-Java集合Stream与多态速查.md", slug: "java-collection-stream-cheatsheet", title: "Java 集合、Stream 与多态速查", summary: "java.base 集合继承实现关系图、List/Set/Queue/Map 选型结论、多态写法、高频 API 避坑与 Stream 速查。", category: "Java", track: "写代码速查", date: "2026.12.25" },
   { file: "java/速查/04-MyBatis-Plus常用API速查.md", slug: "java-mp-api-cheatsheet", title: "MyBatis-Plus 常用 API 速查", summary: "Wrapper 全家桶选型、Entity 注解、BaseMapper 返回值、LambdaUpdateWrapper 与 IService 链式模板。", category: "Java", track: "写代码速查", date: "2026.12.21" },
   { file: "java/速查/05-MyBatis-XML标签与动态SQL速查.md", slug: "java-mybatis-xml-cheatsheet", title: "MyBatis XML 标签与动态 SQL 速查", summary: "MP vs XML 选型、XML 高频标签、手写 XML 时 MP 注解失效清单与完整模板。", category: "Java", track: "写代码速查", date: "2026.12.21" },

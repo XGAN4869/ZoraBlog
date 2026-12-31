@@ -14,8 +14,8 @@ export const articleModules = [
 const javaTopics = [
   {
     label: "Java 基础",
-    intro: "先选集合，再看 HashMap 怎样查找键。",
-    slugs: ["java-collection-stream-cheatsheet", "java-interview-basics-ds"],
+    intro: "从 is-a / has-a 与多态起步，再选集合、看 HashMap 怎样查找键。",
+    slugs: ["java-oop-is-a-vs-has-a", "java-collection-stream-cheatsheet", "java-interview-basics-ds"],
   },
   {
     label: "设计模式",
@@ -48,10 +48,16 @@ const javaTopics = [
   {
     label: "MySQL",
     intro: "从 SQL 和表结构开始，读懂索引与执行计划，再看并发写入时谁会等待。",
-    slugs: ["java-interview-sql-ddl-dml", "java-mysql-sql-cheatsheet",
-      "java-mysql-constraint-idempotency-cheatsheet", "java-db-null-defaults", "java-interview-mysql-index",
+    slugs: [
+      "java-interview-sql-ddl-dml",
+      "java-mysql-sql-cheatsheet",
+      "java-mysql-constraint-idempotency-cheatsheet",
+      "java-db-null-defaults",
+      "java-interview-mysql-index",
       "java-interview-mysql-join-driving-table",
-      "java-mysql-lock-cheatsheet", "java-interview-innodb-locks"],
+      "java-mysql-lock-cheatsheet",
+      "java-interview-innodb-locks",
+    ],
   },
   {
     label: "搜索与 Redis 实战",
@@ -60,8 +66,31 @@ const javaTopics = [
   },
   {
     label: "工程化",
-    intro: "围绕接口设计规范、日志排查与网关治理，记下后端项目里为什么这样拆。",
-    slugs: ["java-engineering-restful-path-vs-body"],
+    intro: "围绕项目配置、接口设计规范、日志排查与网关治理，记下后端项目里为什么这样拆。",
+    slugs: ["java-engineering-springboot-config", "java-engineering-restful-path-vs-body"],
+  },
+];
+
+export const allCatalogClusters: Array<{ label: string; intro: string; categories: string[] }> = [
+  {
+    label: "Go 后端开发",
+    intro: "Go 语法与接口、Gin 路由绑定，以及三层架构配置与 JWT 认证。",
+    categories: ["Go"],
+  },
+  {
+    label: "前端核心：TS / JS 与浏览器",
+    intro: "类型系统、异步与通信机制，以及浏览器渲染缓存与 V8 排查。",
+    categories: ["TypeScript", "JavaScript", "浏览器"],
+  },
+  {
+    label: "前端框架与界面：Vue / React / CSS",
+    intro: "组件边界、响应式渲染机制、布局与设计变量。",
+    categories: ["Vue", "React", "CSS"],
+  },
+  {
+    label: "前端工程化与手记",
+    intro: "脚手架、环境变量注入、组件主题封装与技术写作思考。",
+    categories: ["工程实践", "手记"],
   },
 ];
 
